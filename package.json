@@ -1,0 +1,43 @@
+{
+  "name": "rafflesia",
+  "version": "0.2.0",
+  "description": "A small chess engine in one JavaScript file, for the browser, Node and chess programs",
+  "keywords": [
+    "chess",
+    "chess-engine",
+    "uci",
+    "javascript"
+  ],
+  "license": "MIT",
+  "author": "Massimiliano Canzi",
+  "homepage": "https://github.com/mcanzi/rafflesia",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mcanzi/rafflesia.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./rafflesia.js": "./rafflesia.js"
+  },
+  "bin": {
+    "rafflesia": "uci.js"
+  },
+  "files": [
+    "rafflesia.js",
+    "index.js",
+    "uci.js",
+    "NEWS.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "match": "node tools/match.js",
+    "tune": "node tools/tune.js"
+  },
+  "devDependencies": {
+    "chess.js": "^1.4.0"
+  }
+}
