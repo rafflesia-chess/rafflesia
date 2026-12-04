@@ -1,8 +1,8 @@
-# rafflesia <img src="logo.svg" align="right" height="139" alt="rafflesia logo, a red flower with five spotted petals and a white chess knight in the centre" />
+# rafflesia <img src="logo.svg" align="right" height="139" alt="rafflesia logo, a red flower with five spotted petals and a white chess knight in its cup, in front of green leaves" />
 
 [![test](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml/badge.svg)](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml)
 
-rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 27 KB, or 10 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI.
+rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 29 KB, or 11 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI.
 
 ## Use on a web page
 
@@ -49,6 +49,7 @@ The settings are all optional:
 | Setting | Meaning |
 |---|---|
 | `ms` | the most time to think in milliseconds, 1000 if not given; a clear move is played sooner |
+| `aim` | the time for a usual position, the same as `ms` if not given; with a smaller one, only a difficult move takes up to `ms` |
 | `depth` | the greatest depth |
 | `moves` | the moves played since `fen`, such as `["e2e4", "e7e5"]`, so that repetitions and the fifty-move rule are seen |
 | `tell` | a function called with the result of each depth |
@@ -63,7 +64,7 @@ The settings are all optional:
 node /path/to/rafflesia/uci.js
 ```
 
-It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. It does not ponder and has no options.
+It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. It does not ponder and has no options.
 
 ## Strength
 
@@ -84,7 +85,7 @@ Against version 0.2.0 itself, at 0.4 seconds a move, version 0.3.0 won 174 games
 - The search is an iterative deepening alpha-beta search with principal variations, aspiration windows, a transposition table, null moves, late move reductions and pruning, futility pruning, razoring, check and singular extensions, and a search of captures at the end, which leaves out captures that lose material.
 - Moves are ordered by captures first, then by how well they worked before, in general and as a reply to the move just played. The numbers of the search were tuned by playing games against slightly changed versions of itself.
 - It stops early when most of the search went into the best move, since more time would rarely change it.
-- The evaluation has a table of values for every piece and square, and terms for mobility, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself.
+- The evaluation has a table of values for every piece and square, and terms for mobility, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself. What depends on the pawns alone is remembered, since they move seldom.
 
 What it does not know yet: endgame tables and more than one processor core.
 
@@ -95,15 +96,15 @@ npm install
 npm test
 ```
 
-The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, time, broken input, the UCI protocol and the tuning.
+The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, time, broken input, the UCI protocol and both tunings.
 
 Every change to the search or the evaluation is played against the version before it. Copy the old `rafflesia.js` to `old.js`, change the engine, and run
 
 ```sh
-npm run match -- "node uci.js" "node uci.js old.js" --ms 100 --rounds 4 --jobs 4
+npm run match -- "node uci.js" "node uci.js old.js" --ms 100 --games 4000 --gain 10 --jobs 4
 ```
 
-Each round plays 24 openings with both colours. A change stays when the interval printed at the end is above 0. Any other UCI engine can take the place of the second command, with settings given as `--option UCI_Elo=2000`.
+Every opening is played with both colours. There are 500 of them, made by `tools/openings.js` from 24 well-known ones that the engine continues to the fifth move. With `--gain 10` the match ends as soon as it is clear whether the new version is 10 Elo stronger or not stronger at all, at the latest after the number of games given, and a change stays when it is stronger. The test behind it is [Wald's](https://www.chessprogramming.org/Sequential_Probability_Ratio_Test), and each of the two answers is wrong in about 5 % of matches. The difference in rating of a match that ended early is somewhat too large. Without `--gain` all games are played, and a change stays when the interval printed at the end is above 0. Any other UCI engine can take the place of the second command, with settings given as `--option UCI_Elo=2000`. With `--clock 120+1` both sides have a clock, here 120 seconds for the game and one more for each move, in place of a time for each move, and the losses on time of each engine are printed.
 
 The numbers of the evaluation are tuned in two steps. The first plays games and writes their quiet positions with the results to a file, and the second fits the numbers to the results and writes them into `rafflesia.js`:
 
@@ -111,6 +112,14 @@ The numbers of the evaluation are tuned in two steps. The first plays games and 
 npm run tune -- play positions.txt --games 20000 --jobs 8
 npm run tune -- fit positions.txt
 ```
+
+The numbers of the search are tuned by playing. Two versions of the engine with slightly changed numbers play an opening with both colours, all numbers move a little towards the winner, and after the last game they are written into `rafflesia.js`:
+
+```sh
+npm run spsa -- numbers.json --games 40000 --ms 100 --jobs 8
+```
+
+The method is called [SPSA](https://www.chessprogramming.org/SPSA). The file keeps the numbers reached, so a run that was stopped goes on with the same command.
 
 ## Credits
 

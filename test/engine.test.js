@@ -1,13 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { Chess } from "chess.js";
-import { version, think, evaluate, perft } from "../index.js";
-
-const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
-
-const START = new Chess().fen();
+import { version, think, evaluate, perft, clear } from "../index.js";
+import { START } from "../tools/kit.js";
+import { read } from "./help.js";
 
 /** https://www.chessprogramming.org/Perft_Results */
 const COUNTS = [
@@ -109,19 +106,18 @@ test("a board full of queens is judged and searched", () => {
 });
 
 test("a move that is clear takes less than the time allowed", () => {
+  const times = [300, 700, 1500], allowed = 2 * times.reduce((a, b) => a + b), from = Date.now();
   for (const [fen, move] of [["7k/5ppp/8/8/8/8/1r6/K7 w - - 0 1", "a1b2"], ["rnbqkbnr/pppp1ppp/8/4p3/4P2Q/8/PPPP1PPP/RNB1KBNR b KQkq - 0 1", "d8h4"]]) {
-    const from = Date.now();
-    assert.equal(think(fen, { ms: 2000 }).line[0], move);
-    assert.ok(Date.now() - from < 1500, fen);
+    for (const ms of times) { clear(); assert.equal(think(fen, { ms }).line[0], move); }
   }
+  assert.ok(Date.now() - from < .75 * allowed);
 });
 
 test("the time is kept, and one move is found however short it is", () => {
-  const from = Date.now();
-  think(START, { ms: 300 });
-  assert.ok(Date.now() - from < 500);
-  think("k7/8/1qqqqqqq/1qqqqqqq/1QQQQQQQ/1QQQQQQQ/8/K7 w - - 0 1", { ms: 300 });
-  assert.ok(Date.now() - from < 1000);
+  const taken = (fen, settings) => { const from = Date.now(); think(fen, settings); return Date.now() - from; };
+  for (const fen of [START, "k7/8/1qqqqqqq/1qqqqqqq/1QQQQQQQ/1QQQQQQQ/8/K7 w - - 0 1"]) assert.ok(taken(fen, { ms: 300 }) < 500);
+  assert.ok(taken(START, { ms: 5000, aim: 20 }) < 1500);
+  for (const aim of [5000, "x"]) assert.ok(taken(START, { ms: 100, aim }) < 300);
   for (const ms of [0, -1, null, "", "x", "50"]) assert.ok(think(START, { ms }).line[0], String(ms));
   for (const depth of [0, -1, "x", "2"]) assert.ok(think(START, { ms: 50, depth }).line[0], String(depth));
 });

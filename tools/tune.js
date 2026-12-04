@@ -2,24 +2,24 @@
  *  node tools/tune.js play positions.txt --games 20000 --depth 6 --jobs 4
  *  node tools/tune.js fit positions.txt --steps 300
  *  The weights go only part of the way to the fitted ones: going all the way did not win games. */
-import { createWriteStream, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createWriteStream, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import { isMainThread, parentPort } from "node:worker_threads";
 import { Chess } from "chess.js";
+import { START, SURE, WON, anyOf, checkNumbers, crew, isStarted } from "./kit.js";
 import { pointsOf } from "./match.js";
 import { clear, evaluate, phases, think, weights } from "../index.js";
 
 const ENGINE = new URL("../rafflesia.js", import.meta.url);
-const RANDOM = 8, EVEN = 250, WON = 700, SURE = 4, LONGEST = 300, BELIEF = .5, PULL = 3e-10, NUDGE = 256, WAY = .5;
-const START = new Chess().fen(), PIECES = " pnbrqk";
+const RANDOM = 8, EVEN = 250, LONGEST = 300, BELIEF = .5, PULL = 3e-10, NUDGE = 256, WAY = .5;
+const PIECES = " pnbrqk";
 
 /** A game from a random opening: every quiet position with the score of its search, and White's points. */
 function game(depth) {
   const board = new Chess(), moves = [], kept = [];
   clear();
   for (let i = 0; i < RANDOM && !board.isGameOver(); i++) {
-    const all = board.moves({ verbose: true });
-    moves.push(board.move(all[Math.floor(Math.random() * all.length)]).lan);
+    moves.push(board.move(anyOf(board.moves({ verbose: true }))).lan);
   }
   for (let sure = 0; !board.isGameOver() && moves.length < LONGEST;) {
     const { cp, mate, line } = think(START, { depth, moves });
@@ -37,17 +37,10 @@ function game(depth) {
 async function play(file, { games, depth, jobs }) {
   const out = createWriteStream(file);
   let left = games, count = 0;
-  await Promise.all(Array.from({ length: jobs }, () => new Promise((done, failed) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: { depth } });
-    const next = () => (left-- > 0 ? worker.postMessage(0) : done(worker.terminate()));
-    worker.on("error", failed);
-    worker.on("message", ({ kept, points }) => {
-      for (const line of kept) out.write(`${line};${points}\n`);
-      count += kept.length;
-      next();
-    });
-    next();
-  })));
+  await crew(import.meta.url, jobs, () => (left-- > 0 ? depth : undefined), ({ kept, points }) => {
+    for (const line of kept) out.write(`${line};${points}\n`);
+    count += kept.length;
+  });
   await new Promise((done) => out.end(done));
   console.log(`${count} positions`);
 }
@@ -180,8 +173,9 @@ async function main() {
   });
   const run = { play, fit }[order];
   if (!run || !file) throw new Error("What to do and a file are needed: node tools/tune.js play positions.txt, then node tools/tune.js fit positions.txt");
+  checkNumbers(values, Object.keys(values));
   await run(file, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, +value])));
 }
 
-if (!isMainThread) parentPort.on("message", () => parentPort.postMessage(game(workerData.depth)));
-else if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) await main();
+if (!isMainThread) parentPort.on("message", (depth) => parentPort.postMessage(game(depth)));
+else if (isStarted(import.meta.filename)) await main();

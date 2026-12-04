@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { weights } from "../index.js";
 import { others, renewed, scaleOf, shareOf } from "../tools/tune.js";
+import { read, run, withFile } from "./help.js";
 
 test("the shares of the weights add up to the evaluation", () => {
   const rest = others().map(([end, i]) => end[i]);
@@ -17,7 +18,7 @@ test("the shares of the weights add up to the evaluation", () => {
 });
 
 test("the weights are written so that the engine reads them back", () => {
-  const source = readFileSync(new URL("../rafflesia.js", import.meta.url), "utf8"), knights = weights.place[0][2], was = [...knights];
+  const source = read("rafflesia.js"), knights = weights.place[0][2], was = [...knights];
   assert.equal(renewed(source), source);
   knights.forEach((_, i) => { knights[i] = (i - 32) * 15; });
   const box = {};
@@ -29,4 +30,12 @@ test("the weights are written so that the engine reads them back", () => {
 test("the scale of scores is found", () => {
   const scores = Array.from({ length: 200 }, (_, i) => i * 10 - 1000);
   assert.ok(Math.abs(scaleOf(scores, scores.map((s) => 1 / (1 + Math.exp(-s * .005)))) - .005) < 1e-5);
+});
+
+test("games are played in workers, and their positions written with the results", () => {
+  withFile("positions.txt", (file) => {
+    const { status, stdout } = run("tools/tune.js", "play", file, "--games", "8", "--depth", "2", "--jobs", "2"), lines = readFileSync(file, "utf8").trim().split("\n");
+    assert.deepEqual([status, stdout], [0, `${lines.length} positions\n`]);
+    for (const line of lines) assert.match(line, /^[^;]+ [wb] [^;]+;-?\d+;(0|0\.5|1)$/);
+  });
 });

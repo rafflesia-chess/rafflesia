@@ -77,17 +77,19 @@
 
   const SQUARES = Array.from({ length: 64 }, (_, i) => (i >> 3 << 4) + (i & 7));
   const board = new Int8Array(128);
-  let side = 0, castle = 0, ep = -1, h0 = 0, h1 = 0, mg = 0, eg = 0, phase = 0;
+  let men0 = 0, men1 = 0, p0 = 0, p1 = 0, side = 0, castle = 0, ep = -1, h0 = 0, h1 = 0, mg = 0, eg = 0, phase = 0;
   const kingSq = [0, 0];
-  const PLIES = 1 << 14, KEPT = 10, past = new Int32Array(PLIES * KEPT);
+  const PLIES = 1 << 14, KEPT = 14, past = new Int32Array(PLIES * KEPT);
   let top = 0, clock = 0;
 
   const sqName = (s) => "abcdefgh"[s & 7] + (8 - (s >> 4));
   const parseSq = (n) => (8 - +n[1]) * 16 + (n.charCodeAt(0) - 97);
 
   function count(s, p, by) {
-    const i = p * 128 + s;
+    const i = p * 128 + s, bit = 1 << 31 - (s >> 1 & 24 | s & 7);
+    if (s < 64) men0 ^= bit; else men1 ^= bit;
     h0 ^= ZP[0][i]; h1 ^= ZP[1][i]; mg += by * PSQ[0][i]; eg += by * PSQ[1][i]; phase += by * PHASE[p & 7];
+    if ((p & 7) === P) { p0 ^= ZP[0][i]; p1 ^= ZP[1][i]; }
   }
   function rights() {
     h0 ^= ZC[0][castle]; h1 ^= ZC[1][castle];
@@ -110,7 +112,7 @@
 
   function setFen(fen) {
     if (!valid(fen)) throw new Error(`Not a chess position: ${fen}`);
-    board.fill(0); used = top = h0 = h1 = mg = eg = phase = 0;
+    board.fill(0); used = top = men0 = men1 = p0 = p1 = h0 = h1 = mg = eg = phase = 0;
     const [pos, stm, cas = "-", eps = "-", half = 0] = fen.trim().split(/\s+/);
     let row = 0, col = 0;
     for (const ch of pos) {
@@ -160,6 +162,16 @@
   const move = (f, t, pr, fl) => { moves[used++] = f | (t << 7) | (pr << 14) | (fl << 17); };
   const mFrom = (m) => m & 127, mTo = (m) => (m >> 7) & 127, mPro = (m) => (m >> 14) & 7, mFlag = (m) => m >> 17;
 
+  const spots = new Uint8Array(64);
+  /** Puts the squares with a piece into spots, and gives their number. */
+  function locate() {
+    let n = 0;
+    for (let half = 0; half < 128; half += 64) {
+      for (let left = half ? men1 : men0; left;) { const i = Math.clz32(left); left ^= 1 << 31 - i; spots[n++] = half + i + (i & 24); }
+    }
+    return n;
+  }
+
   function gen(capturesOnly) {
     const c = side << 3, opp = c ^ BLACK;
     const fwd = STEP[side], startRow = side ? 1 : 6, promoRow = side ? 7 : 0;
@@ -168,9 +180,9 @@
       move(s, f, Q, 0);
       if (!capturesOnly) for (const n of [N, R, B]) move(s, f, n, 0);
     };
-    for (const s of SQUARES) {
-      const p = board[s];
-      if (!p || (p & BLACK) !== c) continue;
+    for (let i = 0, men = locate(); i < men; i++) {
+      const s = spots[i], p = board[s];
+      if ((p & BLACK) !== c) continue;
       const t = p & 7;
       if (t === P) {
         const f = s + fwd;
@@ -204,13 +216,13 @@
   function save(cap, m) {
     const i = top++ * KEPT;
     past[i] = cap; past[i + 1] = castle; past[i + 2] = ep; past[i + 3] = h0; past[i + 4] = h1; past[i + 5] = m;
-    past[i + 6] = mg; past[i + 7] = eg; past[i + 8] = phase; past[i + 9] = clock;
+    past[i + 6] = mg; past[i + 7] = eg; past[i + 8] = phase; past[i + 9] = clock; past[i + 10] = men0; past[i + 11] = men1; past[i + 12] = p0; past[i + 13] = p1;
   }
   function restore() {
     const i = --top * KEPT;
     side ^= 1;
     castle = past[i + 1]; ep = past[i + 2]; h0 = past[i + 3]; h1 = past[i + 4];
-    mg = past[i + 6]; eg = past[i + 7]; phase = past[i + 8]; clock = past[i + 9];
+    mg = past[i + 6]; eg = past[i + 7]; phase = past[i + 8]; clock = past[i + 9]; men0 = past[i + 10]; men1 = past[i + 11]; p0 = past[i + 12]; p1 = past[i + 13];
     return i;
   }
 
@@ -258,64 +270,78 @@
   }
 
   const { mobile, passed, single, double, exposed, file, pair, threat, tempo, held, hunted, guide } = WEIGHTS;
-  const guard = new Int32Array(384), seenBy = (s, w) => s + (w + 1) * 128;
-  let mark = 0;
-  const pawns = [new Int8Array(10), new Int8Array(10)], front = [new Int8Array(10), new Int8Array(10)];
   const APART = new Uint8Array(1 << 14);
   for (const s of SQUARES) for (const k of SQUARES) APART[k << 7 | s] = Math.max(Math.abs((s >> 4) - (k >> 4)), Math.abs((s & 7) - (k & 7)));
 
   const rankOf = (s, w) => (w ? s >> 4 : 7 - (s >> 4));
-
-  const sum = new Float64Array(2), spots = new Uint8Array(64);
+  const sum = new Float64Array(2);
   const add = (w, weight, i, times) => { const n = w ? -times : times; sum[0] += n * weight[0][i]; sum[1] += n * weight[1][i]; };
 
-  function judge() {
-    const bishops = [0, 0], near = [0, 0];
-    let men = 0;
-    mark++;
-    sum[0] = mg; sum[1] = eg;
-    for (let f = 0; f < 10; f++) { pawns[0][f] = pawns[1][f] = 0; front[0][f] = front[1][f] = 8; }
-    for (const s of SQUARES) {
-      const p = board[s];
-      if (p) spots[men++] = s;
+  const FORMS = 1 << 13, form0 = new Int32Array(FORMS), form1 = new Int32Array(FORMS), formMg = new Float64Array(FORMS), formEg = new Float64Array(FORMS);
+  const formFiles = new Int32Array(FORMS), guard = new Uint8Array(FORMS * 128);
+  const pawns = [new Int8Array(10), new Int8Array(10)], front = [new Int8Array(10), new Int8Array(10)];
+  const cover = (at, t, w) => {
+    if (guard[at + w * 8] & 1) add(w, held, t, 1);
+    if (guard[at + 8 - w * 8] & 1) add(w, hunted, t, 1);
+  };
+  /** What depends on the pawns alone, kept in place i: their worth, their files, the passed ones, and the squares they attack. */
+  function form(i, men) {
+    const map = i << 7, found = [];
+    let files = 0;
+    sum[0] = sum[1] = 0;
+    guard.fill(0, map, map + 128);
+    for (const w of [0, 1]) { pawns[w].fill(0); front[w].fill(8); }
+    for (let j = 0; j < men; j++) {
+      const s = spots[j], p = board[s];
       if ((p & 7) !== P) continue;
-      const w = p >> 3, f = (s & 7) + 1, rank = rankOf(s, w);
-      const to = seenBy(s + STEP[w], w);
-      pawns[w][f]++; guard[to - 1] = guard[to + 1] = mark;
+      const w = p >> 3, f = (s & 7) + 1, to = s + STEP[w], rank = rankOf(s, w);
+      found.push(s); pawns[w][f]++; files |= 1 << f + w * 16;
+      for (const x of [to - 1, to + 1]) if (!(x & 0x88)) guard[map + x + w * 8] = 1;
       if (rank < front[w][f]) front[w][f] = rank;
     }
+    for (const s of found) {
+      const w = board[s] >> 3, o = w ^ 1, f = (s & 7) + 1, rank = rankOf(s, w), ahead = 7 - rank;
+      cover(map + s, P, w);
+      if (front[o][f] >= ahead && front[o][f - 1] >= ahead && front[o][f + 1] >= ahead) { add(w, passed, rank, 1); guard[map + s] |= 2; }
+      if (!pawns[w][f - 1] && !pawns[w][f + 1]) add(w, single, 0, 1);
+      if (pawns[w][f] > 1) add(w, double, 0, 1);
+    }
+    form0[i] = p0; form1[i] = p1; formMg[i] = sum[0]; formEg[i] = sum[1]; formFiles[i] = files;
+  }
+
+  /** The evaluation from the side to move. anew: whether the pawns are looked at again, as their weights may have changed. */
+  function judge(anew) {
+    const men = locate(), at = p0 & FORMS - 1, map = at << 7;
+    if (anew || form0[at] !== p0 || form1[at] !== p1) form(at, men);
+    const files = formFiles[at], bishops = [0, 0], near = [0, 0];
+    sum[0] = mg + formMg[at]; sum[1] = eg + formEg[at];
     for (let i = 0; i < men; i++) {
-      const s = spots[i], p = board[s], t = p & 7, w = p >> 3, o = w ^ 1, f = (s & 7) + 1;
-      if (guard[seenBy(s, w)] === mark) add(w, held, t, 1);
-      if (guard[seenBy(s, o)] === mark) add(w, hunted, t, 1);
+      const s = spots[i], p = board[s], t = p & 7, w = p >> 3, o = w ^ 1;
       if (t === P) {
-        const rank = rankOf(s, w), ahead = 7 - rank;
-        if (front[o][f] >= ahead && front[o][f - 1] >= ahead && front[o][f + 1] >= ahead) {
-          const next = s + STEP[w];
-          add(w, passed, rank, 1);
-          add(w, guide, 0, rank * APART[kingSq[w] << 7 | next]);
-          add(w, guide, 1, rank * APART[kingSq[o] << 7 | next]);
-          if (board[next]) add(w, guide, 2, rank);
-        }
-        if (!pawns[w][f - 1] && !pawns[w][f + 1]) add(w, single, 0, 1);
-        if (pawns[w][f] > 1) add(w, double, 0, 1);
+        if (guard[map + s] < 2) continue;
+        const rank = rankOf(s, w), next = s + STEP[w];
+        add(w, guide, 0, rank * APART[kingSq[w] << 7 | next]);
+        add(w, guide, 1, rank * APART[kingSq[o] << 7 | next]);
+        if (board[next]) add(w, guide, 2, rank);
         continue;
       }
+      const own = files >> w * 16 + (s & 7), far = map + o * 8;
+      cover(map + s, t, w);
       if (t === K) {
-        for (let g = f - 1; g <= f + 1; g++) if (g > 0 && g < 9 && !pawns[w][g]) add(w, exposed, 0, 1);
+        for (let g = 0; g < 3; g++) if ((s & 7) + g > 0 && (s & 7) + g < 9 && !(own >> g & 1)) add(w, exposed, 0, 1);
         continue;
       }
       if (t === B && ++bishops[w] === 2) add(w, pair, 0, 1);
-      if (t === R && !pawns[w][f]) add(w, file, pawns[o][f] ? 0 : 1, 1);
-      const king = kingSq[o] << 7;
+      if (t === R && !(own & 2)) add(w, file, files >> o * 16 + (s & 7) & 2 ? 0 : 1, 1);
+      const king = kingSq[o] << 7, ways = WAYS[t];
       let free = 0, close = 0;
-      for (const d of WAYS[t]) {
+      for (let j = 0; j < ways.length; j++) {
+        const d = ways[j];
         for (let x = s + d; !(x & 0x88); x += d) {
           if (APART[king | x] < 3) close++;
-          const safe = guard[seenBy(x, o)] !== mark;
-          if (board[x]) { if (board[x] >> 3 !== w && safe) free++; break; }
-          if (safe) free++;
-          if (t === N) break;
+          const q = board[x];
+          if (!(guard[far + x] & 1) && (!q || q >> 3 !== w)) free++;
+          if (q || t === N) break;
         }
       }
       add(w, mobile, t, free);
@@ -340,22 +366,23 @@
   const worked = new Int32Array(1 << 10), replies = new Int16Array(1 << 20), stands = new Int32Array(256);
   let nodes = 0, stopAt = 0, stopped = false, choice = 0, effort = 0, begun = 0;
 
-  const swaps = new Int32Array(40), taken = new Int32Array(40);
-  /** Whether a capture loses material once every exchange on its square is played. */
+  const taken = new Int32Array(64);
+  /** Whether a capture loses material once every exchange on its square is played. It stops as soon as the winner is clear. */
   function losing(m) {
     const t = mTo(m), won = VAL[board[t] & 7];
-    let x = mFrom(m), on = VAL[board[x] & 7] || MATE, by = side, n = 0;
-    if (on <= won || mPro(m) || mFlag(m)) return false;
-    swaps[0] = won;
-    do {
+    let x = mFrom(m), by = side, n = 0, lost = 0, short = (VAL[board[x] & 7] || MATE) - won;
+    if (short <= 0 || mPro(m) || mFlag(m)) return false;
+    for (;;) {
       taken[n++] = x << 4 | board[x];
       board[x] = 0; by ^= 1;
       x = attacker(t, by);
-      if (x >= 0) { swaps[n] = on - swaps[n - 1]; on = VAL[board[x] & 7] || MATE; }
-    } while (x >= 0);
-    for (let i = n; i--;) board[taken[i] >> 4] = taken[i] & 15;
-    while (--n) swaps[n - 1] = Math.min(swaps[n - 1], -swaps[n]);
-    return swaps[0] < 0;
+      if (x < 0) break;
+      lost ^= 1;
+      short = (VAL[board[x] & 7] || MATE) - short;
+      if (short < 1 - lost) break;
+    }
+    while (n--) board[taken[n] >> 4] = taken[n] & 15;
+    return lost === 1;
   }
 
   const victimScore = (m) => {
@@ -436,12 +463,8 @@
     return best;
   }
 
-  /** Whether neither side has enough left to mate: at most one knight or bishop on the board. */
-  function bare() {
-    if (phase > 1) return false;
-    for (const s of SQUARES) { const t = board[s] & 7; if (t === P || t > B && t < K) return false; }
-    return true;
-  }
+  /** Whether neither side has enough left to mate: no pawns, and at most one knight or bishop on the board. */
+  const bare = () => phase < 2 && !p0 && !p1;
 
   function pass() {
     save(0, 0);
@@ -484,7 +507,7 @@
       if (m === without) continue;
       const before = nodes, quiet = !victimScore(m) && !mPro(m), index = tried(m);
       if (quiet && !check && narrow && best > -NEAR_MATE && ((depth <= 5 && quiets.length > (better ? 3 + depth * depth : 1 + depth * depth * .56))
-        || (depth <= 3 && stand + 83 + 113 * depth <= alpha))) continue;
+        || (depth <= 3 && stand + 83 + 113 * depth <= alpha))) { if (depth < 5) break; continue; }
       if (!quiet && !check && narrow && depth <= 4 && best > -NEAR_MATE && loses(i)) continue;
       let next = depth - 1;
       if (m === ttm && ply && ply < 40 && depth > 6 && !without && ttKey[slot] === h1 && ttFlag[slot] !== MOST && ttDepth[slot] > depth - 4 && Math.abs(ttScore[slot]) < NEAR_MATE) {
@@ -558,18 +581,18 @@
   function clear() { worked.fill(0); replies.fill(0); ttKey.fill(0); ttMove.fill(0); ttFlag.fill(0); ttDepth.fill(0); ttScore.fill(0); }
 
   /** The best move of a position, or null when there is none.
-   *  fen: the position. ms: the most time to think, less when the best move is clear. depth: the most moves to look ahead,
-   *  in half moves. moves: the moves played since fen, as "e2e4", so repetitions are seen. tell: called with the result of
-   *  each depth.
+   *  fen: the position. ms: the most time to think. aim: the time for a usual position, less when the best move is clear
+   *  and more when it keeps changing. depth: the most moves to look ahead, in half moves. moves: the moves played since fen,
+   *  as "e2e4", so repetitions are seen. tell: called with the result of each depth.
    *  The result has line (the best moves for both sides, the first one to play), cp (hundredths of a pawn) or mate (moves to
    *  mate), both from White's side, depth and nodes (the positions looked at). */
-  function think(fen, { ms = 1000, depth: most = 60, moves = [], tell } = {}) {
+  function think(fen, { ms = 1000, aim = ms, depth: most = 60, moves = [], tell } = {}) {
     setFen(fen); play(moves);
     for (let i = 0; i < worked.length; i++) worked[i] >>= 1;
     nodes = 0; stopped = false; choice = 0;
     const from = Date.now();
     stopAt = from + +ms;
-    let best = 0, score = 0, depth = 0;
+    let best = 0, score = 0, depth = 0, fickle = 0;
     const found = () => {
       const white = side ? -score : score, plies = MATE - Math.abs(score);
       return { ...(plies < 200 ? { mate: Math.sign(white) * Math.ceil(plies / 2) } : { cp: Math.round(white * .7) || 0 }), line: lineFrom(best, 8), depth, nodes };
@@ -578,17 +601,18 @@
       const s = around(d, score);
       if (stopped) { best = choice; break; }
       if (!choice) return null;
+      fickle = fickle / 2 + (choice !== best);
       best = choice; score = s; depth = d;
       tell?.(found());
       if (Math.abs(s) > NEAR_MATE && MATE - Math.abs(s) <= d) break;
-      if (d > 4 && Date.now() - from > ms * (1.5 - 1.2 * effort / (nodes - begun))) break;
+      if (d > 4 && Date.now() - from > aim * (1.5 - 1.2 * effort / (nodes - begun)) * (.9 + .4 * fickle)) break;
     }
     return found();
   }
 
   globalThis.rafflesia = {
-    version: "0.3.0", think, clear, weights: WEIGHTS, phases: PHASE,
-    evaluate: (fen) => { setFen(fen); return judge(); },
+    version: "0.4.0-dev", think, clear, weights: WEIGHTS, phases: PHASE,
+    evaluate: (fen) => { setFen(fen); return judge(true); },
     perft: (fen, depth) => { setFen(fen); return perft(depth); },
   };
   if (typeof WorkerGlobalScope !== "undefined") self.onmessage = ({ data }) => self.postMessage(think(data.fen, data));

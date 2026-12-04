@@ -1,6 +1,6 @@
 {
   "name": "rafflesia",
-  "version": "0.3.0",
+  "version": "0.4.0-dev",
   "description": "A small chess engine in one JavaScript file, for the browser, Node and chess programs",
   "keywords": [
     "chess",
@@ -35,7 +35,8 @@
   "scripts": {
     "test": "node --test",
     "match": "node tools/match.js",
-    "tune": "node tools/tune.js"
+    "tune": "node tools/tune.js",
+    "spsa": "node tools/spsa.js"
   },
   "devDependencies": {
     "chess.js": "^1.4.0"

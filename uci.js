@@ -7,13 +7,15 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-/** The milliseconds to think for the words after "go". */
+/** The time to think for the words after "go", as think() takes it: ms at most, and aim in a usual position. Never more than a third of the clock. */
 export function timeFor(words, white) {
   const after = (name) => { const i = words.indexOf(name); return i < 0 ? null : Number(words[i + 1]) || 0; };
-  if (words.includes("infinite") || (after("depth") && after("movetime") == null && after("wtime") == null)) return Infinity;
-  if (after("movetime") != null) return Math.max(1, after("movetime") - 10);
+  if (words.includes("infinite") || (after("depth") && after("movetime") == null && after("wtime") == null)) return { ms: Infinity };
+  if (after("movetime") != null) return { ms: Math.max(1, after("movetime") - 10) };
   const left = after(white ? "wtime" : "btime"), more = after(white ? "winc" : "binc") || 0;
-  return left == null ? 1000 : Math.max(1, Math.min(left / (after("movestogo") || 30) + more * .8, left / 3) - 30);
+  if (left == null) return { ms: 1000 };
+  const share = left / (after("movestogo") || 22) + more, atMost = (time) => Math.max(1, Math.min(time, left / 3) - 30);
+  return { ms: atMost(3 * share), aim: atMost(share) };
 }
 
 /** The position and the moves after it, for the words after "position". */
@@ -67,7 +69,7 @@ function listen(engine) {
       if (job) return;
       const white = (position.fen.split(" ")[1] !== "b") === (position.moves.length % 2 === 0), depth = words.indexOf("depth");
       job = { white, at: Date.now(), hold: words.includes("infinite") };
-      worker.postMessage({ ...position, ms: timeFor(words, white), ...(depth < 0 ? {} : { depth: Number(words[depth + 1]) || 1 }) });
+      worker.postMessage({ ...position, ...timeFor(words, white), ...(depth < 0 ? {} : { depth: Number(words[depth + 1]) || 1 }) });
     },
     stop: halt,
     quit: () => process.exit(0),
