@@ -32,6 +32,13 @@ test("stop ends an endless search, and the next one works", { timeout: 10000 }, 
   assert.equal(said.match(/bestmove [a-h]\d/g).length, 2);
 });
 
+test("nothing of a search that was stopped comes after its best move", { timeout: 20000 }, async () => {
+  const once = [["position fen 8/8/8/4k3/8/8/8/K6R w - - 0 1"], ["go infinite", "info depth 5"], ["stop\nposition startpos\ngo infinite", "info depth 5"], ["stop", "bestmove"]];
+  const answers = (await talk(Array(30).fill(once).flat())).split("bestmove");
+  assert.equal(answers.length, 61);
+  for (let i = 1; i < 60; i += 2) assert.doesNotMatch(answers[i], / pv (a1|h1)/);
+});
+
 test("an endless search waits for stop, even after a mate", { timeout: 10000 }, async () => {
   const said = await talk([["position fen 6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"], ["go infinite", "mate 1"], ["isready", "readyok"], ["stop", "bestmove"]]);
   assert.ok(said.indexOf("readyok") < said.indexOf("bestmove a1a8"));

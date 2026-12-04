@@ -38,9 +38,9 @@ function listen(engine) {
     if (closing) process.exit(0);
   }
   function start() {
-    worker = new Worker(new URL(import.meta.url), { workerData: { engine } });
+    const mine = worker = new Worker(new URL(import.meta.url), { workerData: { engine } });
     worker.on("message", ({ info, done, error }) => {
-      if (!job) return;
+      if (!job || mine !== worker) return;
       if (error) { say(`info string ${error}`); end(); return; }
       if (info) { say(infoOf(info, job.white, Date.now() - job.at)); job.move = info.line[0]; if (job.stop) halt(); return; }
       job.move = done?.line[0]; job.over = true;

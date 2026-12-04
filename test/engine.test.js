@@ -54,6 +54,12 @@ test("a position that would come again counts as a draw, as the moves played are
   assert.equal(again.line[0], "h1g1");
 });
 
+test("a position comes again after a pawn went two squares, when no pawn could take it en passant", () => {
+  const again = think("7k/8/8/8/8/8/q6P/7K w - - 0 1", { depth: 5, moves: ["h2h4", "h8g8", "h1g1", "g8h8"] });
+  assert.equal(again.cp, 0);
+  assert.equal(again.line[0], "g1h1");
+});
+
 test("fifty moves without a capture or a pawn move are a draw, unless the last one mates", () => {
   const rook = (half) => think(`7k/8/8/8/8/8/R7/K7 w - - ${half} 80`, { depth: 5 });
   for (const half of [0, "", "x", -5]) assert.ok(rook(half).cp > 300, String(half));
@@ -103,7 +109,7 @@ test("a board full of queens is judged and searched", () => {
 });
 
 test("a move that is clear takes less than the time allowed", () => {
-  for (const [fen, move] of [["7k/5ppp/8/8/8/8/r6P/7K w - - 0 1", "h1g1"], ["rnbqkbnr/pppp1ppp/8/4p3/4P2Q/8/PPPP1PPP/RNB1KBNR b KQkq - 0 1", "d8h4"]]) {
+  for (const [fen, move] of [["7k/5ppp/8/8/8/8/1r6/K7 w - - 0 1", "a1b2"], ["rnbqkbnr/pppp1ppp/8/4p3/4P2Q/8/PPPP1PPP/RNB1KBNR b KQkq - 0 1", "d8h4"]]) {
     const from = Date.now();
     assert.equal(think(fen, { ms: 2000 }).line[0], move);
     assert.ok(Date.now() - from < 1500, fen);
@@ -114,6 +120,8 @@ test("the time is kept, and one move is found however short it is", () => {
   const from = Date.now();
   think(START, { ms: 300 });
   assert.ok(Date.now() - from < 500);
+  think("k7/8/1qqqqqqq/1qqqqqqq/1QQQQQQQ/1QQQQQQQ/8/K7 w - - 0 1", { ms: 300 });
+  assert.ok(Date.now() - from < 1000);
   for (const ms of [0, -1, null, "", "x", "50"]) assert.ok(think(START, { ms }).line[0], String(ms));
   for (const depth of [0, -1, "x", "2"]) assert.ok(think(START, { ms: 50, depth }).line[0], String(depth));
 });

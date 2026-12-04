@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { weights } from "../index.js";
-import { others, scaleOf, shareOf, written } from "../tools/tune.js";
+import { others, renewed, scaleOf, shareOf } from "../tools/tune.js";
 
 test("the shares of the weights add up to the evaluation", () => {
   const rest = others().map(([end, i]) => end[i]);
-  for (const fen of ["r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R1BQ1RK1 b - - 0 9", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]) {
+  for (const fen of ["r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R1BQ1RK1 b - - 0 9", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "4k3/pp6/8/3Q4/8/8/PP6/R3K2R w - - 0 1", "8/P5k1/8/8/8/8/5PPP/6K1 w - - 0 1"]) {
     const { squares, middle, rest: shares, score } = shareOf(fen);
     const worth = (p, end) => { const at = Math.abs(p) - 1, type = (at >> 6) + 1; return Math.sign(p) * (weights.worth[end][type] + weights.place[end][type][at & 63]); };
     const sum = squares.reduce((n, p) => n + worth(p, 0) * middle + worth(p, 1) * (1 - middle), 0) + shares.reduce((n, v, i) => n + v * rest[i], 0);
@@ -14,8 +16,14 @@ test("the shares of the weights add up to the evaluation", () => {
   }
 });
 
-test("the weights are written as they stand in the engine", () => {
-  assert.ok(readFileSync(new URL("../rafflesia.js", import.meta.url), "utf8").includes(written()));
+test("the weights are written so that the engine reads them back", () => {
+  const source = readFileSync(new URL("../rafflesia.js", import.meta.url), "utf8"), knights = weights.place[0][2], was = [...knights];
+  assert.equal(renewed(source), source);
+  knights.forEach((_, i) => { knights[i] = (i - 32) * 15; });
+  const box = {};
+  runInNewContext(renewed(source), box);
+  assert.deepEqual([...box.rafflesia.weights.place[0][2]], knights);
+  was.forEach((v, i) => { knights[i] = v; });
 });
 
 test("the scale of scores is found", () => {

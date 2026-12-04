@@ -10,7 +10,7 @@ import { pointsOf } from "./match.js";
 import { clear, evaluate, phases, think, weights } from "../index.js";
 
 const ENGINE = new URL("../rafflesia.js", import.meta.url);
-const RANDOM = 8, EVEN = 250, WON = 700, SURE = 4, LONGEST = 300, BELIEF = .5, PULL = 3e-10, NUDGE = 4096, WAY = .5;
+const RANDOM = 8, EVEN = 250, WON = 700, SURE = 4, LONGEST = 300, BELIEF = .5, PULL = 3e-10, NUDGE = 256, WAY = .5;
 const START = new Chess().fen(), PIECES = " pnbrqk";
 
 /** A game from a random opening: every quiet position with the score of its search, and White's points. */
@@ -105,13 +105,22 @@ function settle(fitted) {
   others().forEach(([end, i], k) => { end[i] = Math.round(fitted[768 + k] * 10) / 10; });
 }
 
+/** The table of a piece as the text that rafflesia.js unpacks. */
+const pack = (squares) => squares.map((v) => {
+  const nineties = Math.floor((v + 45) / 90);
+  return (nineties < 0 ? "~" : "}").repeat(Math.abs(nineties)) + String.fromCharCode(v - 90 * nineties + 80);
+}).join("");
+
 /** The weights as they stand in rafflesia.js. */
-export function written() {
-  const rows = (list) => Array.from({ length: list.length / 16 }, (_, i) => list.slice(i * 16, i * 16 + 16).join(", ")).join(",\n       ");
+function written() {
   const { place, ...rest } = weights;
   const lines = Object.entries(rest).map(([name, ends]) => `    ${name}: [${ends.map((end) => `[${end.join(", ")}]`).join(", ")}],\n`).join("");
-  return `const WEIGHTS = {\n${lines}    place: [${place.map((end) => `[null,\n      ${end.slice(1).map((squares) => `[${rows(squares)}]`).join(",\n      ")}]`).join(", ")}],\n  };`;
+  const tables = place.map((end) => `[\n${end.slice(1).map((squares) => `      ${JSON.stringify(pack(squares))},\n`).join("")}    ]`).join(", ");
+  return `const WEIGHTS = {\n${lines}    place: [${tables}].map((end) => [[], ...end.map(unpack)]),\n  };`;
 }
+
+/** The source of the engine with the weights in their place. */
+export const renewed = (source) => source.replace(/const WEIGHTS = \{[^]*?\n  \};/, () => written());
 
 function fit(file, { steps }) {
   const lines = readFileSync(file, "utf8").trim().split("\n").map((line) => line.split(";"));
@@ -158,8 +167,7 @@ function fit(file, { steps }) {
     if (step % 50 === 0) report(step);
   }
   settle(now.map((v, k) => first[k] + WAY * (v - first[k])));
-  const source = readFileSync(ENGINE, "utf8");
-  writeFileSync(ENGINE, source.replace(/const WEIGHTS = \{[^]*?\n  \};/, written()));
+  writeFileSync(ENGINE, renewed(readFileSync(ENGINE, "utf8")));
 }
 
 async function main() {

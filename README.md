@@ -2,7 +2,7 @@
 
 [![test](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml/badge.svg)](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml)
 
-rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 26 KB, or 9 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI.
+rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 27 KB, or 10 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI.
 
 ## Use on a web page
 
@@ -53,7 +53,7 @@ The settings are all optional:
 | `moves` | the moves played since `fen`, such as `["e2e4", "e7e5"]`, so that repetitions and the fifty-move rule are seen |
 | `tell` | a function called with the result of each depth |
 
-`evaluate(fen)` gives the evaluation of a position without search, from the side to move. `perft(fen, depth)` counts the positions after a number of half moves. `clear()` empties the table of known positions, which is otherwise kept between calls.
+`evaluate(fen)` gives the evaluation of a position without search, from the side to move. `perft(fen, depth)` counts the positions after a number of half moves. `clear()` forgets the known positions and the moves that worked, which are otherwise kept between calls.
 
 ## Use with chess programs
 
@@ -67,21 +67,24 @@ It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestog
 
 ## Strength
 
-Version 0.2.0 played 192 games against each of two levels of Stockfish 18 (the single-threaded lite build of the npm package `stockfish`), from 24 openings with both colours, at one second a move on a MacBook Pro with an M4 Pro:
+Version 0.3.0 played 192 games against each of two levels of Stockfish 18 (the single-threaded lite build of the npm package `stockfish`), from 24 openings with both colours, at one second a move on a MacBook Pro with an M4 Pro:
 
 | Stockfish's `UCI_Elo` | Wins | Draws | Losses | Score | Difference in Elo (95 % interval) |
 |---|---|---|---|---|---|
-| 2800 | 92 | 27 | 73 | 54.9 % | +34 (−11 to 81) |
-| 3000 | 26 | 52 | 114 | 27.1 % | −172 (−220 to −130) |
+| 2800 | 109 | 25 | 58 | 63.3 % | +95 (49 to 144) |
+| 3000 | 32 | 49 | 111 | 29.4 % | −152 (−200 to −109) |
 
-Both matches point to about 2830 on Stockfish's own scale. This is a rough figure, as Stockfish's levels are set for other time limits. It cannot be compared with the ratings of human players or of lists such as CCRL.
+Together the matches point to about 2870 on Stockfish's own scale, where version 0.2.0 was at about 2830. This is a rough figure, as Stockfish's levels are set for other time limits. It is no rating of a list such as CCRL, and it cannot be compared with the ratings of human players.
+
+Against version 0.2.0 itself, at 0.4 seconds a move, version 0.3.0 won 174 games, drew 90 and lost 24, a difference of 201 Elo (167 to 238). Games between two versions of one engine exaggerate the difference.
 
 ## How it works
 
 - The board has 128 squares (0x88), and positions are hashed with Zobrist keys of two 32 bit halves.
-- The search is an iterative deepening alpha-beta search with principal variations, aspiration windows, a transposition table, null moves, late move reductions and pruning, futility pruning, check extensions and a search of captures at the end, which leaves out captures that lose material.
+- The search is an iterative deepening alpha-beta search with principal variations, aspiration windows, a transposition table, null moves, late move reductions and pruning, futility pruning, razoring, check and singular extensions, and a search of captures at the end, which leaves out captures that lose material.
+- Moves are ordered by captures first, then by how well they worked before, in general and as a reply to the move just played. The numbers of the search were tuned by playing games against slightly changed versions of itself.
 - It stops early when most of the search went into the best move, since more time would rarely change it.
-- The evaluation has a table of values for every piece and square, and terms for mobility, pawns, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself.
+- The evaluation has a table of values for every piece and square, and terms for mobility, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself.
 
 What it does not know yet: endgame tables and more than one processor core.
 
@@ -92,7 +95,7 @@ npm install
 npm test
 ```
 
-The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, broken input, the UCI protocol and the tuning.
+The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, time, broken input, the UCI protocol and the tuning.
 
 Every change to the search or the evaluation is played against the version before it. Copy the old `rafflesia.js` to `old.js`, change the engine, and run
 
