@@ -1,14 +1,14 @@
 @font-face {
-  font-family: "Unbounded";
-  src: url("fonts/unbounded.woff2") format("woff2");
-  font-weight: 200 900;
+  font-family: "Fraunces";
+  src: url("fonts/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Onest";
-  src: url("fonts/onest.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Figtree";
+  src: url("fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
   font-display: swap;
 }
 
@@ -25,8 +25,8 @@
   --sap: #b3b5a6;
   --char: #0b0b0a;
   --soot: #2b2823;
-  --display: "Unbounded", system-ui, sans-serif;
-  --sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Fraunces", Georgia, serif;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gutter: clamp(16px, 4vw, 48px);
   --rail: 22px;
@@ -44,6 +44,7 @@ body {
   background: url("canopy.svg") center / cover fixed no-repeat, var(--night);
   color: var(--pale);
   font: 1.0625rem/1.6 var(--sans);
+  font-variation-settings: "SOFT" 100, "WONK" 0;
 }
 
 a { color: var(--pollen); text-underline-offset: 0.18em; }
@@ -138,7 +139,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 h1 {
   font-size: clamp(2.8rem, 6.2vw, 5.6rem);
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.03em;
   line-height: 0.85;
 }
 
@@ -303,19 +304,19 @@ h1 {
 
 .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
-.tools button, .go, .choices button, fieldset label {
+.tools button, .go, .again, .choices button, fieldset label {
   border: 1px solid var(--moss);
   border-radius: 999px;
 }
 
-.tools button, .go, .choices button {
+.tools button, .go, .again, .choices button {
   background: var(--glass);
   padding: 6px 14px;
   min-height: 40px;
   min-width: 44px;
 }
 
-.tools button:hover, .choices button:hover, fieldset label:hover { border-color: var(--pollen); }
+.tools button:hover, .again:hover, .choices button:hover, fieldset label:hover { border-color: var(--pollen); }
 
 .tools [aria-pressed="true"] { background: var(--spot); color: var(--forest); border-color: var(--spot); }
 
@@ -376,17 +377,31 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--pollen); outline-o
 
 .moves li button[aria-current] { background: var(--spot); color: var(--forest); }
 
-.moves .inaccuracy { color: var(--pollen); }
+.inaccuracy { --mark: var(--pollen); }
 
-.moves .mistake { color: var(--bloom); }
+:is(.mistake, .blunder) { --mark: var(--bloom); }
 
-.moves .blunder { color: var(--bloom); text-decoration: underline wavy; text-underline-offset: 0.2em; }
+.moves :is(.inaccuracy, .mistake, .blunder) { color: var(--mark); }
+
+.moves .blunder { text-decoration: underline wavy; text-underline-offset: 0.2em; }
 
 .review { margin-top: 14px; border-top: 1px solid var(--moss); padding-top: 12px; }
 
 .review p { margin: 0 0 6px; }
 
 .value { font: 600 1.1rem var(--display); color: var(--spot); }
+
+.graph { height: 5rem; margin-bottom: 10px; overflow: hidden; border: 1px solid var(--moss); border-radius: 8px; background: var(--night); cursor: pointer; }
+
+.graph svg { display: block; width: 100%; height: 100%; }
+
+.graph polygon { fill: var(--spot); }
+
+.graph line { stroke: var(--mark, var(--sap)); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+.graph .even { stroke-width: 1; }
+
+.graph .at { --mark: var(--moss); stroke-width: 3; }
 
 .promote {
   background: var(--spot);
@@ -401,6 +416,45 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--pollen); outline-o
 .promote h2 { color: var(--forest); font-size: 1.2rem; margin-bottom: 14px; }
 
 .choices { display: flex; gap: 8px; }
+
+.over {
+  position: absolute;
+  inset: 50% auto auto calc(50% - var(--rail) / 2);
+  z-index: 4;
+  width: min(25rem, 92%);
+  margin: 0;
+  translate: -50% -50%;
+  padding: 22px 24px;
+  color: var(--pale);
+  border: 1px solid color-mix(in srgb, var(--petal) 45%, var(--moss));
+  border-radius: 18px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--petal) 20%, var(--canopy)), var(--forest) 62%);
+  box-shadow: 0 2px 8px var(--shadow), 0 26px 70px var(--shadow);
+}
+
+.over form { display: grid; gap: 14px; justify-items: start; }
+
+.over h2 { font-size: 1.5rem; line-height: 1.15; text-wrap: balance; }
+
+.over p { margin: -8px 0 0; color: var(--sap); font-size: 0.88rem; text-wrap: balance; }
+
+.ways { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; font-size: 0.92rem; line-height: 1.35; }
+
+.ways li { display: grid; grid-template-columns: 3.4rem 1fr; align-items: center; gap: 12px; }
+
+.sign { display: flex; justify-content: center; gap: 4px; font: 600 1rem var(--display); color: var(--bloom); }
+
+.sign .piece { width: 2.2rem; height: 2.2rem; }
+
+kbd { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--sap); border-bottom-width: 3px; border-radius: 6px; background: var(--forest); color: var(--pale); font: 600 0.85rem/1 var(--mono); }
+
+.ends { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ends .go { margin: 0; }
+
+.field > :is(.board, .ranks, .files, .bar) { transition: filter 0.35s; }
+
+.field:has(.over[open]) > :is(.board, .ranks, .files, .bar) { filter: blur(2px) brightness(0.55); }
 
 .choices button { display: grid; justify-items: center; color: var(--pale); border-radius: 12px; padding: 8px; background: var(--forest); }
 
@@ -521,10 +575,26 @@ p code { color: var(--spot); }
   .scale ol { height: auto; border: 0; display: grid; gap: 10px; }
   .scale li, .scale li:nth-child(even) { position: static; translate: none; grid-template-columns: 9rem auto; padding-left: 14px; border-left: 2px solid var(--moss); }
   .scale li::after { content: none; }
+  .over { padding: 14px 16px; }
+  .over form { gap: 9px; }
+  .over h2 { font-size: 1.15rem; }
+  .over p { margin-top: -4px; font-size: 0.8rem; line-height: 1.4; }
+  .ways { gap: 6px; font-size: 0.8rem; line-height: 1.3; }
+  .ways li { grid-template-columns: 2.6rem 1fr; gap: 8px; }
+  .sign .piece { width: 1.6rem; height: 1.6rem; }
+  kbd { width: 1.2rem; height: 1.2rem; font-size: 0.7rem; }
+  .ends .go, .ends .again { padding: 6px 14px; font-size: 0.85rem; min-height: 36px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-rise]:not(.risen) { opacity: 0; }
+  :root:not(.moving) [data-rise] { animation: shown 0s 2.5s forwards; }
+}
+
+@keyframes shown { to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .bloom { animation: none; }
-  .bar i, .piece { transition: none; }
+  .bar i, .piece, .field > * { transition: none; }
 }

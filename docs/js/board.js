@@ -1,23 +1,24 @@
+import { come, still } from "./motion.js";
 import { NAMES, SIDES, joined } from "./words.js";
 
 const SVG = "http://www.w3.org/2000/svg", FILES = "abcdefgh";
 const SQUARES = [...Array(64).keys()].map((i) => FILES[i % 8] + (8 - Math.floor(i / 8)));
 const STEPS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Home: [0, -8], End: [0, 8] };
 
+export function drawn(tag, attributes, parent) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) e.setAttribute(name, value);
+  parent?.append(e);
+  return e;
+}
+
 export function pieceImage(type, color) {
-  const svg = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use");
-  svg.setAttribute("class", `piece ${color}`);
-  svg.setAttribute("viewBox", "0 0 100 100");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", `pieces.svg#${type}`);
-  svg.append(use);
+  const svg = drawn("svg", { class: `piece ${color}`, viewBox: "0 0 100 100", "aria-hidden": "true" });
+  drawn("use", { href: `pieces.svg#${type}` }, svg);
   return svg;
 }
 
 export const make = (tag, props) => Object.assign(document.createElement(tag), props);
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const come = (e, from, delay, duration, easing = "cubic-bezier(.2,.8,.2,1)") =>
-  e.animate([{ opacity: 0, transform: from }, { transform: "none" }], { duration, delay, easing, fill: "backwards" });
 const settle = (box) => box.getAnimations({ subtree: true }).forEach((a) => a.finish());
 const margin = (box, names) => box.replaceChildren(...names.map((name) => make("span", { textContent: name })));
 

@@ -7,10 +7,10 @@ const FILES = {
   "logo.svg": "logo.svg",
   "node_modules/chess.js/dist/esm/chess.js": "chess.js",
   "node_modules/chess.js/LICENSE": "licences/chess.js.txt",
-  "node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2": "fonts/unbounded.woff2",
-  "node_modules/@fontsource-variable/unbounded/LICENSE": "licences/unbounded.txt",
-  "node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2": "fonts/onest.woff2",
-  "node_modules/@fontsource-variable/onest/LICENSE": "licences/onest.txt",
+  "node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2": "fonts/fraunces.woff2",
+  "node_modules/@fontsource-variable/fraunces/LICENSE": "licences/fraunces.txt",
+  "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2": "fonts/figtree.woff2",
+  "node_modules/@fontsource-variable/figtree/LICENSE": "licences/figtree.txt",
 };
 
 rmSync("site", { recursive: true, force: true });

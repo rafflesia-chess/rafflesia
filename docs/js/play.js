@@ -1,17 +1,18 @@
 import { Chess } from "../chess.js";
 import { timeOf } from "../clock.js";
-import { make, openBoard, pieceImage } from "./board.js";
+import { drawn, make, openBoard, pieceImage } from "./board.js";
 import { LEVELS, choose, openEngine, positionOf, share } from "./engine.js";
+import { riseIn, wake } from "./motion.js";
 import { NAMES, SIDES, clockText, evalText, joined, lineOf, moveSaid, other, resultOf } from "./words.js";
 
 const $ = (id) => document.getElementById(id);
-const FILE = "rafflesia.js", PAUSE = 500, REVIEW = 150, DEEP = 1000, LINE = 6;
+const FILE = "rafflesia.js", PAUSE = 500, REVIEW = 150, DEEP = 1000, LINE = 6, WIDE = 100, HIGH = 40;
 const CONTROLS = ["", "3+2", "5+3", "10+5"];
 const MARKS = [{ name: "blunder", sign: "??", least: 15 }, { name: "mistake", sign: "?", least: 10 }, { name: "inaccuracy", sign: "?!", least: 5 }];
 const WARN = [60000, 30000, 10000], HIDDEN = ["undo", "resign", "engine", "leave", "copy"];
 const engine = openEngine(FILE);
 const view = { flip: false, engine: true };
-const ROWS = [$("top"), $("bottom")];
+const ROWS = [$("top"), $("bottom")], card = $("over");
 const button = (name) => document.querySelector(`[data-do="${name}"]`);
 let bestSaid = "", game = { c: new Chess(), you: "w", level: LEVELS[1], at: 0, from: "", evals: [], off: true };
 
@@ -101,7 +102,19 @@ function drawMoves(moves) {
     list.lastChild.append(b);
   });
   if (inside) list.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
-  list.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  const now = list.querySelector("[aria-current]")?.getBoundingClientRect(), box = list.getBoundingClientRect();
+  if (now) list.scrollTop += Math.min(0, now.top - box.top) + Math.max(0, now.bottom - box.bottom);
+}
+
+function drawGraph() {
+  const moves = played(), { evals } = game, x = (i) => (i / Math.max(1, moves.length)) * WIDE, y = (ev) => HIGH - (share(ev) * HIGH) / 100;
+  const svg = drawn("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, preserveAspectRatio: "none", "aria-hidden": "true" });
+  if (evals.length) drawn("polygon", { points: [`0,${HIGH}`, ...evals.map((ev, i) => `${x(i)},${y(ev)}`), `${x(evals.length - 1)},${HIGH}`].join(" ") }, svg);
+  const upright = (i, name) => drawn("line", { class: name, x1: x(i), x2: x(i), y1: 0, y2: HIGH }, svg);
+  drawn("line", { class: "even", x1: 0, x2: WIDE, y1: HIGH / 2, y2: HIGH / 2 }, svg);
+  moves.forEach((_, i) => { const mark = markOf(moves, i + 1, evals); if (mark) upright(i + 1, mark.name); });
+  upright(game.line ? game.line.first : game.at, "at");
+  $("graph").replaceChildren(svg);
 }
 
 function drawReview() {
@@ -110,6 +123,7 @@ function drawReview() {
   $("bar").hidden = !ev;
   $("best").textContent = bestSaid = "";
   if (!judged()) return;
+  drawGraph();
   const end = at === moves.length && (game.line ? lineEnd() : over());
   $("value").textContent = ev ? end || evalText(ev) : evals.failed ? "The evaluation failed." : "Rafflesia is evaluating the game.";
   if (!ev) return;
@@ -133,7 +147,7 @@ function update() {
     undo: !game.clock && !game.line && !game.off && (game.resigned || moves.some((m) => m.color === game.you)), resign: playing(), engine: done };
   for (const b of document.querySelectorAll("[data-do]")) {
     const name = b.dataset.do, gone = HIDDEN.includes(name) && !can[name];
-    if (gone && b === document.activeElement) $("board").querySelector('[tabindex="0"]').focus();
+    if (gone && b === document.activeElement) $("board").querySelector('[tabindex="0"]').focus({ preventScroll: true });
     b.hidden = gone;
     b.setAttribute("aria-disabled", String(!can[name]));
   }
@@ -165,6 +179,23 @@ function ticket() {
 function finish() {
   game.clock?.stop();
   review();
+  const now = game;
+  setTimeout(() => {
+    if (game !== now || !over()) return;
+    $("result").textContent = over();
+    $("occasion").textContent = joined(" ", [`You played ${SIDES[now.you]} against Rafflesia at ${now.level.name}${now.clock ? ` with a ${now.clock.text} clock` : ""}.`, lasted(Math.ceil(played().length / 2))]);
+    card.returnValue = "";
+    card.show();
+    riseIn(card);
+    card.querySelector("button").focus({ preventScroll: true });
+  }, PAUSE);
+}
+
+const lasted = (n) => n && `The game lasted ${n} move${n === 1 ? "" : "s"}.`;
+
+function closed() {
+  if (card.returnValue === "again") { start(); return; }
+  if (card.returnValue === "look") ($("moves").querySelector("[aria-current]") || $("moves").querySelector("button"))?.focus({ preventScroll: true });
 }
 
 function endGame() {
@@ -290,6 +321,7 @@ function press(at) {
 
 function start() {
   engine.stop();
+  card.close();
   const wish = Object.fromEntries(new FormData($("setup")));
   const you = wish.colour === "r" ? (Math.random() < 0.5 ? "w" : "b") : wish.colour;
   game = { c: new Chess(), you, level: LEVELS[wish.level], at: 0, from: "", evals: [], clock: openClock(wish.clock) };
@@ -392,9 +424,16 @@ choices("clock", "clock", CONTROLS.map((c) => [c, c || "None"]), "");
   $("choices").append(make("button", { value: type }));
 });
 $("setup").addEventListener("submit", (e) => { e.preventDefault(); start(); });
+card.addEventListener("close", closed);
+$("graph").addEventListener("click", (e) => {
+  const r = $("graph").getBoundingClientRect();
+  show(Math.round(((e.clientX - r.left) / r.width) * played().length));
+});
+document.addEventListener("click", (e) => { if (card.open && !card.contains(e.target)) card.close(); });
 const act = (b) => { if (b.getAttribute("aria-disabled") !== "true") acts[b.dataset.do](); };
 document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => act(b)));
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && card.open) { e.preventDefault(); card.close(); return; }
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, dialog")) return;
   if (e.key === "t") { say(game.clock ? `Your clock: ${clockText(game.clock.left(game.you))}. Rafflesia: ${clockText(game.clock.left(other(game.you)))}.` : "This game has no clock."); return; }
   const name = KEYS[e.key];
@@ -413,5 +452,6 @@ const seen = new IntersectionObserver(([x]) => {
   opening.filter((m) => m.playState === "paused").forEach((m) => m.play());
 }, { threshold: 0.2 });
 seen.observe($("board"));
+wake();
 drawScale();
 measure();

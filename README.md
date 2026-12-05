@@ -2,7 +2,7 @@
 
 [![test](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml/badge.svg)](https://github.com/mcanzi/rafflesia/actions/workflows/test.yml)
 
-rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 29 KB, or 11 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI.
+rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 29 KB, or 11 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI. You can play against it at [mcanzi.de/rafflesia](https://mcanzi.de/rafflesia/).
 
 ## Use on a web page
 
@@ -132,8 +132,10 @@ npm run spsa -- numbers.json --games 40000 --ms 100 --jobs 8
 
 The method is called [SPSA](https://www.chessprogramming.org/SPSA). The file keeps the numbers reached, so a run that was stopped goes on with the same command.
 
+The page to play against the engine is in `docs/`. `npm run site` joins it with `rafflesia.js`, `clock.js`, the logo, chess.js and the fonts into `site/`, and the tests workflow publishes that folder to GitHub Pages after the tests pass.
+
 ## Credits
 
-The tables of the evaluation started from [PeSTO](https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function) by Ronald Friederich. The random numbers behind the keys of positions come from [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by Tommy Ettinger. The name is that of the largest flower in the world.
+The tables of the evaluation started from [PeSTO](https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function) by Ronald Friederich. The random numbers behind the keys of positions come from [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by Tommy Ettinger. The page checks the rules with [chess.js](https://github.com/jhlywa/chess.js) and uses the fonts Fraunces and Figtree. The name is that of the largest flower in the world.
 
 MIT licence, see [LICENSE](LICENSE).
