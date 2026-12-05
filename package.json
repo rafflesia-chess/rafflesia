@@ -37,9 +37,12 @@
     "test": "node --test",
     "match": "node tools/match.js",
     "tune": "node tools/tune.js",
-    "spsa": "node tools/spsa.js"
+    "spsa": "node tools/spsa.js",
+    "site": "node tools/site.js"
   },
   "devDependencies": {
+    "@fontsource-variable/onest": "5.3.1",
+    "@fontsource-variable/unbounded": "5.3.0",
     "chess.js": "^1.4.0"
   }
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-165 -165 330 330">
+<defs>
+<radialGradient id="petal" cx="0" cy="0" r="105" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#5e2220"/><stop offset=".55" stop-color="#9a3a35"/><stop offset=".9" stop-color="#c0574d"/><stop offset="1" stop-color="#b04843"/></radialGradient>
+<radialGradient id="spot" cx=".4" cy=".35" r=".7"><stop stop-color="#fbf4e2"/><stop offset=".7" stop-color="#f3ead0"/><stop offset="1" stop-color="#d9c9a6"/></radialGradient>
+<radialGradient id="cup" r=".5"><stop offset=".55" stop-color="#1c0a09"/><stop offset=".8" stop-color="#3d1514"/><stop offset="1" stop-color="#6b2523"/></radialGradient>
+<radialGradient id="ring" r=".5"><stop offset=".6" stop-color="#8c3533"/><stop offset=".85" stop-color="#b04843"/><stop offset="1" stop-color="#7a2c2a"/></radialGradient>
+<path id="leaf" d="M0 0C-26.2 -22.2 -18.9 -55.5 0 -74C18.9 -55.5 26.2 -22.2 0 0Z"/>
+<path id="shape" d="M0 -20C-30 -26 -60 -58 -46 -88C-34 -112 -12 -116 0 -108C12 -116 34 -112 46 -88C60 -58 30 -26 0 -20Z"/>
+<clipPath id="inside"><use href="#shape"/></clipPath>
+<g id="lobe">
+<use href="#shape" fill="url(#petal)"/>
+<g clip-path="url(#inside)">
+<path fill="none" stroke="#5a201e" stroke-width="1" stroke-opacity=".5" d="M0 -26V-104M-6 -40C-20 -56 -30 -76 -34 -96M6 -40C20 -56 30 -76 34 -96"/>
+<g fill="url(#spot)" stroke="#8c3533" stroke-width=".6">
+<circle cx="0" cy="-86" r="5.1"/><circle cx="-18" cy="-76" r="4.3"/><circle cx="18" cy="-78" r="4.7"/><circle cx="-30" cy="-92" r="3.3"/><circle cx="30" cy="-94" r="3.5"/>
+<circle cx="-8" cy="-100" r="2.8"/><circle cx="10" cy="-101" r="2.5"/><circle cx="-26" cy="-58" r="3.6"/><circle cx="26" cy="-60" r="3.7"/><circle cx="0" cy="-64" r="4.2"/>
+<circle cx="-12" cy="-46" r="3.0"/><circle cx="13" cy="-44" r="2.8"/><circle cx="-38" cy="-74" r="2.7"/><circle cx="38" cy="-76" r="2.5"/><circle cx="-4" cy="-34" r="2.0"/>
+</g>
+</g>
+<use href="#shape" fill="none" stroke="#5a201e" stroke-width="1.5"/>
+</g>
+</defs>
+<g fill="#1d4630" stroke="#10271d" stroke-width="1.2">
+<use href="#leaf" transform="rotate(36) translate(0 -58) scale(1.3)"/><use href="#leaf" transform="rotate(108) translate(0 -58) scale(1.2)"/><use href="#leaf" transform="rotate(180) translate(0 -58) scale(1.35)"/><use href="#leaf" transform="rotate(252) translate(0 -58) scale(1.2)"/><use href="#leaf" transform="rotate(324) translate(0 -58) scale(1.3)"/>
+</g>
+<use href="#lobe"/><use href="#lobe" transform="rotate(72)"/><use href="#lobe" transform="rotate(144)"/><use href="#lobe" transform="rotate(216)"/><use href="#lobe" transform="rotate(288)"/>
+<circle r="34" fill="url(#ring)" stroke="#5a201e" stroke-width="1.5"/>
+<g fill="#f3ead0" fill-opacity=".8"><circle cx="0" cy="-27" r="2"/><circle cx="16" cy="-22" r="1.8"/><circle cx="26" cy="-9" r="2"/><circle cx="26" cy="9" r="1.8"/><circle cx="16" cy="22" r="2"/><circle cx="0" cy="27" r="1.8"/><circle cx="-16" cy="22" r="2"/><circle cx="-26" cy="9" r="1.8"/><circle cx="-26" cy="-9" r="2"/><circle cx="-16" cy="-22" r="1.8"/></g>
+<circle r="21" fill="url(#cup)"/>
+<g fill="#7a2c2a"><circle cx="0" cy="-8" r="2.4"/><circle cx="7" cy="-3" r="2.2"/><circle cx="5" cy="6" r="2.3"/><circle cx="-5" cy="6" r="2.2"/><circle cx="-7" cy="-3" r="2.4"/><circle r="2"/></g>
+</svg>

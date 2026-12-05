@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Rafflesia chess engine</title>
+<meta name="description" content="Play chess against Rafflesia, a small chess engine in one JavaScript file without dependencies, and read how it works.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/play.js"></script>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="top">
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="44" height="44">Rafflesia</a>
+  <nav aria-label="Sections">
+    <ul>
+      <li><a href="#play">Play</a></li>
+      <li><a href="#engine">The engine</a></li>
+      <li><a href="#strength">Strength</a></li>
+      <li><a href="#use">Use it</a></li>
+      <li><a href="https://github.com/mcanzi/rafflesia">Source</a></li>
+    </ul>
+  </nav>
+</header>
+<main id="main">
+  <section class="hero" id="play" aria-labelledby="title">
+    <div class="game">
+      <div class="intro">
+        <h1 id="title">rafflesia</h1>
+        <p class="lead">A chess engine in one JavaScript file of <span data-fact="size">about 29 KB</span>, without dependencies, opening book or neural network. Play it here, in your browser.</p>
+      </div>
+      <div class="stage">
+        <div class="who" id="top"></div>
+        <div class="field">
+          <img class="bloom" src="bloom.svg" alt="" width="330" height="330">
+          <div class="ranks" id="ranks" aria-hidden="true"></div>
+          <div class="board" id="board" role="group" aria-label="Board" aria-describedby="keys"></div>
+          <div class="bar" id="bar" aria-hidden="true" hidden><i></i></div>
+          <div class="files" id="files" aria-hidden="true"></div>
+        </div>
+        <div class="who" id="bottom"></div>
+        <p class="line" id="line" aria-hidden="true"></p>
+        <div class="tools">
+          <button type="button" data-do="start" aria-label="First position" title="First position (Home)">«</button>
+          <button type="button" data-do="back" aria-label="Previous position" title="Previous position (Left arrow)">‹</button>
+          <button type="button" data-do="next" aria-label="Next position" title="Next position (Right arrow)">›</button>
+          <button type="button" data-do="end" aria-label="Last position" title="Last position (End)">»</button>
+          <button type="button" data-do="undo">Take back</button>
+          <button type="button" data-do="flip" aria-pressed="false">Turn the board</button>
+          <button type="button" data-do="resign">Resign</button>
+          <button type="button" data-do="engine" aria-pressed="true" title="Show the evaluation, the mistakes and the best move. While it is on, Rafflesia answers the moves you try.">Engine</button>
+          <button type="button" data-do="leave" title="Back to the game (Escape)">Back to the game</button>
+          <button type="button" data-do="copy">Copy the moves (PGN)</button>
+        </div>
+        <p class="hint" id="keys">Arrow keys go from square to square. Enter or Space picks up a piece and puts it down. T reads the clocks.</p>
+      </div>
+      <div class="side">
+        <form class="setup" id="setup" aria-labelledby="setup-title">
+          <h2 id="setup-title">New game</h2>
+          <fieldset id="colour"><legend>Your colour</legend></fieldset>
+          <fieldset id="level"><legend>Level</legend></fieldset>
+          <fieldset id="clock"><legend>Clock</legend></fieldset>
+          <button class="go" type="submit">Start a game</button>
+        </form>
+        <section class="moves" aria-labelledby="moves-title">
+          <h2 id="moves-title">Moves</h2>
+          <ol id="moves" aria-describedby="steps"></ol>
+          <p class="hint" id="steps">The left and right arrow keys step through the game.</p>
+          <div class="review" id="review" hidden>
+            <p class="value" id="value"></p>
+            <p id="best"></p>
+            <p class="hint">After the game, ?! marks an inaccuracy, ? a mistake and ?? a blunder: a move that lost 5, 10 or 15 points of the winning chances. Move a piece to try a move of your own.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+    <dialog class="promote" id="promote" aria-labelledby="promote-title">
+      <form method="dialog">
+        <h2 id="promote-title">Promote the pawn to</h2>
+        <div class="choices" id="choices"></div>
+      </form>
+    </dialog>
+    <noscript><p>The game needs JavaScript. The rest of this page does not.</p></noscript>
+  </section>
+
+  <section class="text" id="engine" aria-labelledby="engine-title">
+    <h2 id="engine-title">The engine</h2>
+    <div class="columns">
+      <div class="prose">
+        <p>Rafflesia tries to play as well as it can in as few kilobytes as possible. The whole engine is one file. It runs in a browser as a web worker, in Node, and in any chess program that speaks UCI.</p>
+        <p>The board has 128 squares, and positions are hashed with Zobrist keys. The search is an alpha-beta search that deepens step by step, with a transposition table, null moves, late move reductions, futility pruning, extensions for checks and singular moves, and a search of captures at the end. It stops early when most of the work went into one move, since more time would rarely change it.</p>
+        <p>The evaluation has a value for every piece on every square, and terms for mobility, pawn structure, passed pawns, rooks on open files, the bishop pair and the safety of the king. It knows nothing of endgame tables yet, and it uses one processor core.</p>
+      </div>
+      <aside class="label" aria-labelledby="label-title">
+        <h3 id="label-title">Rafflesia <span data-fact="version">0.4.0</span></h3>
+        <dl>
+          <dt>Size</dt><dd data-fact="size">about 29 KB</dd>
+          <dt>With gzip</dt><dd data-fact="packed">about 11 KB</dd>
+          <dt>Strength</dt><dd>about 2890 on Stockfish's scale</dd>
+          <dt>Language</dt><dd>JavaScript</dd>
+          <dt>Dependencies</dt><dd>none</dd>
+          <dt>Licence</dt><dd>MIT</dd>
+        </dl>
+        <p>Named after the largest flower in the world.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="text" id="strength" aria-labelledby="strength-title">
+    <h2 id="strength-title">How strong it is</h2>
+    <div class="prose">
+      <p>Version 0.4.0 played 192 games against each of two levels of Stockfish 18, at one second a move, from 96 balanced openings with both colours.</p>
+    </div>
+    <table>
+      <caption>Against Stockfish 18</caption>
+        <thead><tr><th scope="col">UCI_Elo</th><th scope="col">Wins</th><th scope="col">Draws</th><th scope="col">Losses</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">2800</th><td>115</td><td>30</td><td>47</td><td>67.7 %</td></tr>
+          <tr><th scope="row">3000</th><td>35</td><td>44</td><td>113</td><td>29.7 %</td></tr>
+        </tbody>
+    </table>
+    <div class="prose">
+      <p>Together these point to about 2890 on Stockfish's own scale. Against four engines of the CCRL blitz list, with 60 seconds a game and half a second more a move, it scored between 28 and 40 %, which points to about 2850 on that list. Neither figure is an official rating, and neither can be compared with the ratings of human players.</p>
+    </div>
+    <figure class="scale">
+      <figcaption>The levels of the game above, on Stockfish's scale. The weaker ones look only one to five half moves ahead and sometimes pick a move that is not the best.</figcaption>
+      <ol id="scale"></ol>
+    </figure>
+  </section>
+
+  <section class="text" id="tuning" aria-labelledby="tuning-title">
+    <h2 id="tuning-title">How it is tuned</h2>
+    <div class="prose">
+      <p>Every change to the search or the evaluation is played against the version before it, often in thousands of short games from 500 openings. A change stays only when it wins. A sequential test ends a match as soon as the answer is clear.</p>
+      <p>The numbers of the evaluation began as those of PeSTO. They were then fitted to the results of positions from games that Rafflesia played against itself. The numbers of the search were tuned by playing too: two slightly different versions play an opening with both colours, and all numbers move a little towards the winner. This method is called SPSA.</p>
+    </div>
+  </section>
+
+  <section class="text" id="use" aria-labelledby="use-title">
+    <h2 id="use-title">Use it</h2>
+    <div class="uses">
+      <section aria-labelledby="web-title">
+        <h3 id="web-title">On a web page</h3>
+        <p>Copy <code>rafflesia.js</code> to your site and start it as a web worker, so the page stays responsive while it thinks. This page does the same.</p>
+        <pre><code>const engine = new Worker("rafflesia.js");
+engine.onmessage = ({ data }) =&gt; console.log(data);
+engine.postMessage({ fen: "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", ms: 1000 });</code></pre>
+      </section>
+      <section aria-labelledby="node-title">
+        <h3 id="node-title">In Node</h3>
+        <p>Node 22 or later is needed.</p>
+        <pre><code>npm install github:mcanzi/rafflesia</code></pre>
+        <pre><code>import { think } from "rafflesia";
+think("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", { ms: 500 });</code></pre>
+      </section>
+      <section aria-labelledby="uci-title">
+        <h3 id="uci-title">In chess programs</h3>
+        <p>The file <code>uci.js</code> speaks UCI. In a program such as Cute Chess or En Croissant, add an engine with this command:</p>
+        <pre><code>node /path/to/rafflesia/uci.js</code></pre>
+      </section>
+      <section aria-labelledby="r-title">
+        <h3 id="r-title">In R</h3>
+        <p>An R package, also called rafflesia, runs the same file through V8. It evaluates and analyses positions and draws boards. It is not published yet.</p>
+      </section>
+    </div>
+  </section>
+  <p class="said" id="said" role="status"></p>
+</main>
+<footer class="foot">
+  <p><a href="https://github.com/mcanzi/rafflesia">Rafflesia <span data-fact="version">0.4.0</span></a> is free software under the MIT licence. Its tables started from PeSTO by Ronald Friederich.</p>
+  <p>This page checks the rules with <a href="https://github.com/jhlywa/chess.js">chess.js</a> (<a href="licences/chess.js.txt">BSD 2-clause licence</a>). Its fonts, Unbounded and Onest, are under the SIL Open Font License (<a href="licences/unbounded.txt">licence of Unbounded</a>, <a href="licences/onest.txt">licence of Onest</a>).</p>
+</footer>
+</body>
+</html>
