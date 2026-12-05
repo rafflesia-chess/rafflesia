@@ -449,7 +449,7 @@
     const start = used;
     list(true, keptMove(slot));
     for (let i = start, m; (m = pick(i)) && !loses(i); i++) {
-      if (!mPro(m) && stand + VAL[board[mTo(m)] & 7 || P] + 154 < alpha) continue;
+      if (!mPro(m) && stand + VAL[board[mTo(m)] & 7 || P] + 169 < alpha) continue;
       if (!make(m)) continue;
       const s = -quiesce(-beta, -alpha, ply + 1);
       unmake();
@@ -486,14 +486,14 @@
     stands[ply] = stand;
     if (ply && !ttm && depth > 3) depth--;
     if (!check && narrow && !without && Math.abs(beta) < NEAR_MATE) {
-      if (depth <= 6 && stand - 71 * (depth - +better) >= beta) return stand;
-      if (depth < 4 && stand + 250 * depth < alpha) {
+      if (depth <= 6 && stand - 72.5 * (depth - +better) >= beta) return stand;
+      if (depth < 4 && stand + 314 * depth < alpha) {
         const s = quiesce(alpha, beta, ply);
         if (s <= alpha) return s;
       }
       if (mayPass && depth >= 3 && stand >= beta && phase > 4) {
         pass();
-        const s = -search((depth - 2.41 - depth * .243 - Math.min(3, (stand - beta) / 219)) | 0, -beta, 1 - beta, ply + 1, false);
+        const s = -search((depth - 2.13 - depth * .202 - Math.min(3, (stand - beta) / 156)) | 0, -beta, 1 - beta, ply + 1, false);
         restore();
         if (stopped) return 0;
         if (s >= beta) return s > NEAR_MATE ? beta : s;
@@ -506,12 +506,11 @@
     for (let i = start, m; (m = pick(i)); i++) {
       if (m === without) continue;
       const before = nodes, quiet = !victimScore(m) && !mPro(m), index = tried(m);
-      if (quiet && !check && narrow && best > -NEAR_MATE && ((depth <= 5 && quiets.length > (better ? 3 + depth * depth : 1 + depth * depth * .56))
-        || (depth <= 3 && stand + 83 + 113 * depth <= alpha))) { if (depth < 5) break; continue; }
-      if (!quiet && !check && narrow && depth <= 4 && best > -NEAR_MATE && loses(i)) continue;
+      if (quiet && !check && narrow && best > -NEAR_MATE && ((depth <= 5 && quiets.length > (better ? 1.34 + depth * depth : .343 + depth * depth * .465))
+        || (depth <= 3 && stand + 41.5 + 82.3 * depth <= alpha))) { if (depth < 5) break; continue; }
       let next = depth - 1;
       if (m === ttm && ply && ply < 40 && depth > 6 && !without && ttKey[slot] === h1 && ttFlag[slot] !== MOST && ttDepth[slot] > depth - 4 && Math.abs(ttScore[slot]) < NEAR_MATE) {
-        const goal = ttScore[slot] - 2 * depth | 0, s = search(depth >> 1, goal - 1, goal, ply, false, m);
+        const goal = ttScore[slot] - 1 * depth | 0, s = search(depth >> 1, goal - 1, goal, ply, false, m);
         if (stopped) return 0;
         if (s < goal) next++;
         else if (goal >= beta) return used = start, goal;
@@ -521,7 +520,7 @@
       if (!ply) choice ||= m;
       let s = 0;
       const less = quiet && !check && depth >= 3 && legal > 3 && !inCheck(side)
-        ? Math.max(0, Math.min(depth - 2, Math.round(Math.log(depth) * Math.log(legal) / 2.09 + (narrow ? .89 : 0) - (worked[index] + replies[last | index]) / 10200))) : 0;
+        ? Math.max(0, Math.min(depth - 2, Math.round(Math.log(depth) * Math.log(legal) / 2.35 + (narrow ? .974 : 0) - (worked[index] + replies[last | index]) / 9220))) : 0;
       if (legal > 1) s = -search(next - less, -alpha - 1, -alpha, ply + 1, true);
       if (legal > 1 && less && s > alpha && !stopped) s = -search(next, -alpha - 1, -alpha, ply + 1, true);
       if (legal === 1 || (s > alpha && s < beta && !stopped)) s = -search(next, -beta, -alpha, ply + 1, true);
@@ -532,7 +531,7 @@
       if (s > alpha) alpha = s;
       if (alpha >= beta) {
         if (quiet) {
-          const by = Math.min(1600, 20 * depth * depth);
+          const by = Math.min(1670, 29.4 * depth * depth);
           learn(index, last, by);
           for (const other of quiets) learn(other, last, -by);
         }
@@ -549,7 +548,7 @@
   /** A search from the root in a narrow window around the score expected, made wider as long as the score is outside. */
   function around(depth, score) {
     const wide = depth < 5 || Math.abs(score) > NEAR_MATE;
-    for (let low = 5, high = 5; ; ) {
+    for (let low = 8.22, high = 4.13; ; ) {
       const alpha = wide || low > 500 ? -INF : score - low | 0, beta = wide || high > 500 ? INF : score + high | 0;
       begun = nodes;
       const s = search(depth, alpha, beta, 0, false);
@@ -611,7 +610,7 @@
   }
 
   globalThis.rafflesia = {
-    version: "0.4.0-dev", think, clear, weights: WEIGHTS, phases: PHASE,
+    version: "0.4.0", think, clear, weights: WEIGHTS, phases: PHASE,
     evaluate: (fen) => { setFen(fen); return judge(true); },
     perft: (fen, depth) => { setFen(fen); return perft(depth); },
   };

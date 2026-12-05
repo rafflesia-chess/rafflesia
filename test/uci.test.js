@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 import { Chess } from "chess.js";
 import { version } from "../index.js";
 import { infoOf, positionOf, timeFor } from "../uci.js";
+import { timeOf } from "../clock.js";
 import { clockOf, eloOf, game, resultOf, verdictOf } from "../tools/match.js";
 import { pathOf, read, run, withFile } from "./help.js";
 
@@ -143,4 +144,10 @@ test("an engine without a move gives up", async () => {
   const engine = (move) => ({ fresh() {}, move: () => move });
   assert.equal(await game(engine(null), engine(null), ["e4"], { ms: 1 }), 1);
   assert.equal(await game(engine(null), engine(null), ["e4", "e5"], { ms: 1 }), 0);
+});
+
+test("the time of a move with a clock is the same in clock.js and over UCI", () => {
+  assert.deepEqual(timeOf(66000, 1000), timeFor("wtime 66000 winc 1000".split(" "), true));
+  assert.deepEqual(timeOf(60000, 0, 2), timeFor("wtime 60000 movestogo 2".split(" "), true));
+  for (const left of [0, 10, -50]) assert.deepEqual(timeOf(left), { ms: 1, aim: 1 });
 });

@@ -64,20 +64,31 @@ The settings are all optional:
 node /path/to/rafflesia/uci.js
 ```
 
-It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. It does not ponder and has no options.
+It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. The rule is `timeOf()` in `clock.js`, which a page can use for its own clocks. It does not ponder and has no options.
 
 ## Strength
 
-Version 0.3.0 played 192 games against each of two levels of Stockfish 18 (the single-threaded lite build of the npm package `stockfish`), from 24 openings with both colours, at one second a move on a MacBook Pro with an M4 Pro:
+Version 0.4.0 played 192 games against each of two levels of Stockfish 18 (the single-threaded lite build of the npm package `stockfish`), from 96 balanced openings with both colours, at one second a move on a MacBook Pro with an M4 Pro:
 
 | Stockfish's `UCI_Elo` | Wins | Draws | Losses | Score | Difference in Elo (95 % interval) |
 |---|---|---|---|---|---|
-| 2800 | 109 | 25 | 58 | 63.3 % | +95 (49 to 144) |
-| 3000 | 32 | 49 | 111 | 29.4 % | −152 (−200 to −109) |
+| 2800 | 115 | 30 | 47 | 67.7 % | +129 (80 to 183) |
+| 3000 | 35 | 44 | 113 | 29.7 % | −150 (−202 to −104) |
 
-Together the matches point to about 2870 on Stockfish's own scale, where version 0.2.0 was at about 2830. This is a rough figure, as Stockfish's levels are set for other time limits. It is no rating of a list such as CCRL, and it cannot be compared with the ratings of human players.
+Together the matches point to about 2890 on Stockfish's own scale, where version 0.3.0 was at about 2870 and 0.2.0 at about 2830. This is a rough figure, as Stockfish's levels are set for other time limits, and it cannot be compared with the ratings of human players.
 
-Against version 0.2.0 itself, at 0.4 seconds a move, version 0.3.0 won 174 games, drew 90 and lost 24, a difference of 201 Elo (167 to 238). Games between two versions of one engine exaggerate the difference.
+It also played 240 games against each of four engines of the [CCRL blitz list](https://computerchess.org.uk/ccrl/404/), with 60 seconds for the game and 0.5 more for each move:
+
+| Engine (CCRL blitz) | Wins | Draws | Losses | Score | Difference in Elo (95 % interval) |
+|---|---|---|---|---|---|
+| Avalanche 1.2.0 (3016) | 34 | 65 | 141 | 27.7 % | −167 (−211 to −126) |
+| Altair 3.0.0 (2999) | 27 | 79 | 134 | 27.7 % | −167 (−205 to −132) |
+| Tcheran 6.0 (2962) | 54 | 78 | 108 | 38.8 % | −80 (−115 to −46) |
+| Lynx 1.6.0 (2925) | 56 | 79 | 105 | 39.8 % | −72 (−107 to −39) |
+
+These point to about 2850 on that list, if the Mac is about twice as fast as the computer of CCRL, which plays with 2 minutes and 1 second a move. It is no official rating.
+
+Against version 0.3.0 itself, at 0.4 seconds a move, version 0.4.0 won 369 games, drew 502 and lost 129, a difference of 85 Elo (70 to 100). Games between two versions of one engine exaggerate the difference.
 
 ## How it works
 

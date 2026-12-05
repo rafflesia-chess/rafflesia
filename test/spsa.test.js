@@ -10,7 +10,7 @@ test("the numbers of the search are found and written so that they are read back
   assert.equal(withNumbers(source, first), source);
   const other = first.map((v) => +(v * 1.1).toPrecision(3));
   assert.deepEqual(numbersOf(withNumbers(source, other)), other);
-  assert.throws(() => numbersOf(source.replace("low = 5", "low = five")), /Found 0 times/);
+  assert.throws(() => numbersOf(source.replace(/low = [\d.]+/, "low = five")), /Found 0 times/);
 });
 
 test("the numbers go towards the version that wins, and never below a third of the first ones", () => {
