@@ -31,15 +31,24 @@ export function infoOf(found, white, ms) {
 
 function listen(engine) {
   const say = (text) => process.stdout.write(text + "\n");
-  let worker = null, job = null, position = positionOf(["startpos"]), closing = false;
+  const buffer = new SharedArrayBuffer(globalThis.rafflesia.tableBytes), turn = new Int32Array(new SharedArrayBuffer(4));
+  let worker = null, helpers = [], job = null, position = positionOf(["startpos"]), closing = false;
 
   function end(move) {
     say(`bestmove ${move || "0000"}`);
     job = null;
+    Atomics.add(turn, 0, 1);
     if (closing) process.exit(0);
   }
+  const spawn = (helper) => new Worker(new URL(import.meta.url), { workerData: { engine, buffer, ...(helper && { turn }) } })
+    .on("error", (e) => { console.error(e.message); process.exit(1); });
+  /** Runs n searches at once, which share the table of known positions: the first decides the move, the others only fill the table. */
+  function threads(n) {
+    while (helpers.length < n - 1) helpers.push(spawn(true));
+    while (helpers.length > n - 1) helpers.pop().terminate();
+  }
   function start() {
-    const mine = worker = new Worker(new URL(import.meta.url), { workerData: { engine } });
+    const mine = worker = spawn(false);
     worker.on("message", ({ info, done, error }) => {
       if (!job || mine !== worker) return;
       if (error) { say(`info string ${error}`); end(); return; }
@@ -47,7 +56,6 @@ function listen(engine) {
       job.move = done?.line[0]; job.over = true;
       if (!job.hold || job.stop) end(job.move);
     });
-    worker.on("error", (e) => { console.error(e.message); process.exit(1); });
   }
   function halt() {
     if (!job) return;
@@ -60,15 +68,18 @@ function listen(engine) {
     end(move);
   }
   const orders = {
-    uci: () => say(`id name Rafflesia ${globalThis.rafflesia.version}\nid author Massimiliano Canzi\nuciok`),
+    uci: () => say(`id name Rafflesia ${globalThis.rafflesia.version}\nid author Massimiliano Canzi\noption name Threads type spin default 1 min 1 max 64\nuciok`),
+    setoption: (words) => { if (!job && words[1]?.toLowerCase() === "threads") threads(Math.min(64, Math.max(1, Math.round(Number(words[3])) || 1))); },
     isready: () => say("readyok"),
-    ucinewgame: () => worker.postMessage({ clear: true }),
+    ucinewgame: () => { for (const w of [worker, ...helpers]) w.postMessage({ clear: true }); },
     position: (words) => { if (!job) position = positionOf(words); },
     go: (words) => {
       if (job) return;
       const white = (position.fen.split(" ")[1] !== "b") === (position.moves.length % 2 === 0), depth = words.indexOf("depth");
       job = { white, at: Date.now(), hold: words.includes("infinite") };
-      worker.postMessage({ ...position, ...timeFor(words, white), ...(depth < 0 ? {} : { depth: Number(words[depth + 1]) || 1 }) });
+      const order = { ...position, ...timeFor(words, white), ...(depth < 0 ? {} : { depth: Number(words[depth + 1]) || 1 }) };
+      worker.postMessage(order);
+      for (const w of helpers) w.postMessage({ ...order, ms: Infinity, aim: Infinity, turn: Atomics.load(turn, 0) });
     },
     stop: halt,
     quit: () => process.exit(0),
@@ -81,11 +92,13 @@ function listen(engine) {
 
 if (!isMainThread) {
   await import(workerData.engine);
-  const { think, clear } = globalThis.rafflesia;
+  const { think, clear, table } = globalThis.rafflesia, { turn } = workerData;
+  table(workerData.buffer);
   parentPort.on("message", (order) => {
     if (order.clear) { clear(); return; }
-    try { parentPort.postMessage({ done: think(order.fen, { ...order, tell: (info) => parentPort.postMessage({ info }) }) }); }
-    catch (e) { parentPort.postMessage({ error: e.message }); }
+    const answer = turn ? () => {} : (message) => parentPort.postMessage(message);
+    try { answer({ done: think(order.fen, { ...order, tell: (info) => answer({ info }), going: () => !turn || Atomics.load(turn, 0) === order.turn }) }); }
+    catch (e) { answer({ error: e.message }); }
   });
 } else if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
   const engine = process.argv[2] ? pathToFileURL(process.argv[2]).href : new URL("rafflesia.js", import.meta.url).href;

@@ -1,3 +1,8 @@
+# 0.5.0
+
+- `uci.js` has the option `Threads`, which runs that many searches of the same position at once, on as many processor cores. They share the table of known positions, and the first decides the move. Against one thread, at 40 ms a move, two threads are 93 Elo stronger and four 200 Elo; at 400 ms, two threads are 105 Elo stronger. One thread stays the default, and plays as before.
+- `think()` has a new setting, `going`, asked now and then during the search, which stops it when false. `table()` puts the table of known positions on a buffer given to it, which several engines can share.
+
 # 0.4.0
 
 - Rafflesia is stronger: 85 Elo above 0.3.0 at 0.4 seconds a move, and about 2890 on Stockfish's scale. The numbers of the search were tuned again, at 100 ms a move, and the rule that skipped losing captures at low depth is gone, as it brought nothing.

@@ -361,8 +361,12 @@
   }
 
   const TT_SIZE = 1 << 20, TT_MASK = TT_SIZE - 1;
-  const ttKey = new Int32Array(TT_SIZE), ttMove = new Int32Array(TT_SIZE), ttScore = new Int16Array(TT_SIZE);
-  const ttDepth = new Int8Array(TT_SIZE), ttFlag = new Int8Array(TT_SIZE);
+  let ttKey, ttMove, ttScore, ttDepth, ttFlag, going;
+  /** Puts the table of known positions on buffer, 12 bytes a position, so that engines in several workers can share it. */
+  const table = (buffer = new ArrayBuffer(TT_SIZE * 12)) => {
+    [ttKey, ttMove, ttScore, ttDepth, ttFlag] = [[Int32Array, 0], [Int32Array, 4], [Int16Array, 8], [Int8Array, 10], [Int8Array, 11]].map(([T, at]) => new T(buffer, at * TT_SIZE, TT_SIZE));
+  };
+  table();
   const worked = new Int32Array(1 << 10), replies = new Int16Array(1 << 20), stands = new Int32Array(256);
   let nodes = 0, stopAt = 0, stopped = false, choice = 0, effort = 0, begun = 0;
 
@@ -390,7 +394,7 @@
     return cap ? 10 * VAL[cap] - VAL[board[mFrom(m)] & 7] / 10 + 1000 : 0;
   };
 
-  const late = () => { if ((++nodes & 2047) === 0 && choice && !(Date.now() <= stopAt)) stopped = true; return stopped; };
+  const late = () => { if ((++nodes & 2047) === 0 && choice && !(Date.now() <= stopAt && going())) stopped = true; return stopped; };
   function repeated() {
     for (let i = top - 2, last = Math.max(0, top - clock); i >= last; i -= 2) if (past[i * KEPT + 3] === h0 && past[i * KEPT + 4] === h1) return true;
     return false;
@@ -582,11 +586,11 @@
   /** The best move of a position, or null when there is none.
    *  fen: the position. ms: the most time to think. aim: the time for a usual position, less when the best move is clear
    *  and more when it keeps changing. depth: the most moves to look ahead, in half moves. moves: the moves played since fen,
-   *  as "e2e4", so repetitions are seen. tell: called with the result of each depth.
+   *  as "e2e4", so repetitions are seen. tell: called with the result of each depth. going: asked now and then, false stops.
    *  The result has line (the best moves for both sides, the first one to play), cp (hundredths of a pawn) or mate (moves to
    *  mate), both from White's side, depth and nodes (the positions looked at). */
-  function think(fen, { ms = 1000, aim = ms, depth: most = 60, moves = [], tell } = {}) {
-    setFen(fen); play(moves);
+  function think(fen, { ms = 1000, aim = ms, depth: most = 60, moves = [], tell, going: still = () => true } = {}) {
+    setFen(fen); play(moves); going = still;
     for (let i = 0; i < worked.length; i++) worked[i] >>= 1;
     nodes = 0; stopped = false; choice = 0;
     const from = Date.now();
@@ -610,7 +614,7 @@
   }
 
   globalThis.rafflesia = {
-    version: "0.4.0", think, clear, weights: WEIGHTS, phases: PHASE,
+    version: "0.5.0", think, clear, table, tableBytes: TT_SIZE * 12, weights: WEIGHTS, phases: PHASE,
     evaluate: (fen) => { setFen(fen); return judge(true); },
     perft: (fen, depth) => { setFen(fen); return perft(depth); },
   };

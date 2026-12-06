@@ -64,7 +64,7 @@ The settings are all optional:
 node /path/to/rafflesia/uci.js
 ```
 
-It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. The rule is `timeOf()` in `clock.js`, which a page can use for its own clocks. It does not ponder and has no options.
+It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. The rule is `timeOf()` in `clock.js`, which a page can use for its own clocks. It does not ponder. Its one option, `Threads`, runs that many searches of the same position at once, which share the table of known positions; the default is one. Against one thread, at 40 ms a move, two threads won by 93 Elo and four by 200, and two threads still won by 105 at 400 ms. The page and the R package use one thread.
 
 ## Strength
 
@@ -98,7 +98,7 @@ Against version 0.3.0 itself, at 0.4 seconds a move, version 0.4.0 won 369 games
 - It stops early when most of the search went into the best move, since more time would rarely change it.
 - The evaluation has a table of values for every piece and square, and terms for mobility, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself. What depends on the pawns alone is remembered, since they move seldom.
 
-What it does not know yet: endgame tables and more than one processor core.
+What it does not know yet: endgame tables.
 
 ## Development
 

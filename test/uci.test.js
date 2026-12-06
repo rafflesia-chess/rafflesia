@@ -42,6 +42,13 @@ test("nothing of a search that was stopped comes after its best move", { timeout
   for (let i = 1; i < 60; i += 2) assert.doesNotMatch(answers[i], / pv (a1|h1)/);
 });
 
+test("several threads find the same mate, stop, and play again with one", { timeout: 10000 }, async () => {
+  const said = await talk([["uci", "Threads type spin"], ["setoption name Threads value 4"], ["ucinewgame"], ["position startpos moves f2f3 e7e5 g2g4"], ["go movetime 200", "bestmove"],
+    ["position startpos"], ["go infinite", "info depth 5"], ["stop", "bestmove"], ["setoption name Threads value 1"], ["go depth 3", "bestmove"]]);
+  assert.match(said, /bestmove d8h4\n/);
+  assert.equal(said.match(/bestmove [a-h]\d/g).length, 3);
+});
+
 test("an endless search waits for stop, even after a mate", { timeout: 10000 }, async () => {
   const said = await talk([["position fen 6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"], ["go infinite", "mate 1"], ["isready", "readyok"], ["stop", "bestmove"]]);
   assert.ok(said.indexOf("readyok") < said.indexOf("bestmove a1a8"));
