@@ -1,3 +1,7 @@
+# 0.5.1
+
+- `moves(fen)` lists the legal moves of a position, written as in the line of `think()`. The search and the evaluation are unchanged.
+
 # 0.5.0
 
 - `uci.js` has the option `Threads`, which runs that many searches of the same position at once, on as many processor cores. They share the table of known positions, and the first decides the move. Against one thread, at 40 ms a move, two threads are 93 Elo stronger and four 200 Elo; at 400 ms, two threads are 105 Elo stronger. One thread stays the default, and plays as before.

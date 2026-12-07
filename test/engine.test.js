@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { Chess } from "chess.js";
-import { version, think, evaluate, perft, clear } from "../index.js";
+import { version, think, evaluate, perft, moves, clear } from "../index.js";
 import { START } from "../tools/kit.js";
 import { read } from "./help.js";
 
@@ -18,6 +18,13 @@ const COUNTS = [
 
 test("the move generator finds the known number of positions", () => {
   for (const [fen, depth, count] of COUNTS) assert.equal(perft(fen, depth), count, fen);
+});
+
+test("the legal moves are those chess.js finds", () => {
+  for (const [fen] of [...COUNTS, ["R5k1/5ppp/8/8/8/8/8/4K3 b - - 1 1"], ["7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"]]) {
+    const known = new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ""));
+    assert.deepEqual(moves(fen).sort(), known.sort(), fen);
+  }
 });
 
 test("mates are found and counted from White's side", () => {
