@@ -54,7 +54,7 @@ The settings are all optional:
 | `moves` | the moves played since `fen`, such as `["e2e4", "e7e5"]`, so that repetitions and the fifty-move rule are seen |
 | `tell` | a function called with the result of each depth |
 
-`evaluate(fen)` gives the evaluation of a position without search, from the side to move. `perft(fen, depth)` counts the positions after a number of half moves. `clear()` forgets the known positions and the moves that worked, which are otherwise kept between calls.
+`evaluate(fen)` gives the evaluation of a position without search, from the side to move. `perft(fen, depth)` counts the positions after a number of half moves. `moves(fen)` lists the legal moves of a position, written as in `line`. `clear()` forgets the known positions and the moves that worked, which are otherwise kept between calls.
 
 ## Use with chess programs
 
