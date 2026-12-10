@@ -96,7 +96,7 @@ Against version 0.3.0 itself, at 0.4 seconds a move, version 0.4.0 won 369 games
 - The search is an iterative deepening alpha-beta search with principal variations, aspiration windows, a transposition table, null moves, late move reductions and pruning, futility pruning, razoring, check and singular extensions, and a search of captures at the end, which leaves out captures that lose material.
 - Moves are ordered by captures first, then by how well they worked before, in general and as a reply to the move just played. The numbers of the search were tuned by playing games against slightly changed versions of itself.
 - It stops early when most of the search went into the best move, since more time would rarely change it.
-- The evaluation has a table of values for every piece and square, and terms for mobility, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself. What depends on the pawns alone is remembered, since they move seldom.
+- The evaluation has a table of values for every piece and square, and terms for mobility, attacks on more valuable or unguarded pieces, pawns, pieces guarded or attacked by pawns, passed pawns and the kings near them, rooks on open files, bishops and the safety of the king. The tables began as those of PeSTO, and all the numbers were then tuned on positions from games the engine played against itself. What depends on the pawns alone is remembered, since they move seldom.
 
 What it does not know yet: endgame tables.
 
