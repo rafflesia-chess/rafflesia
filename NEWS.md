@@ -1,3 +1,7 @@
+# 0.5.2
+
+- The evaluation counts attacks by knights, bishops, rooks and queens on more valuable pieces or pieces no pawn guards, and all its numbers were fitted again. Against 0.5.1 at 40 ms a move, 0.5.2 is 29 Elo stronger (11 to 47). The file grows by 0.4 KB.
+
 # 0.5.1
 
 - `moves(fen)` lists the legal moves of a position, written as in the line of `think()`. The search and the evaluation are unchanged.
