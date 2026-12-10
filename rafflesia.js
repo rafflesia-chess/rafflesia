@@ -15,33 +15,34 @@
   };
   // Started from the piece values and tables of PeSTO (Ronald Friederich), https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function
   const WEIGHTS = {
-    worth: [[0, 105, 364, 386, 523, 1051, 0], [0, 133, 264, 275, 492, 946, 0]],
-    mobile: [[0, 0, 4.7, 5.6, 4.9, 2.6], [0, 0, 0.4, 3.8, 0.7, -0.9]],
-    passed: [[0, -1.2, -7, -7.7, 5.4, 32.9, 89.9], [0, 7, 6.8, 29.9, 56.9, 76.9, 45.8]],
-    single: [[-13.8], [-7.3]],
-    double: [[-5.7], [-9.4]],
-    exposed: [[-17.7], [-1.8]],
-    file: [[16, 48.5], [11.4, -18.3]],
-    pair: [[34.6], [52.4]],
-    threat: [[17.7], [-6.5]],
-    tempo: [[15.1], [1.9]],
-    held: [[0, 7.1, 4.3, 4.6, 0, 1.3, -58.2], [0, 4.8, 9.2, 7.3, 12.9, 12.6, 31.8]],
-    hunted: [[0, 5.7, -52.2, -49.9, -45.3, -29.2, 0], [0, 33.1, -19.3, -30.4, -23.2, -0.2, 0]],
-    guide: [[-1.6, 2.3, -2], [-2.5, 4.3, -5.8]],
+    worth: [[0, 115, 381, 398, 541, 1060, 0], [0, 131, 259, 266, 481, 948, 0]],
+    mobile: [[0, 0, 6.4, 5.8, 6.2, 3.4], [0, 0, -1.7, 2.6, -0.8, -4.4]],
+    passed: [[0, -9, -10.9, -10.6, 8.7, 40.4, 119.5], [0, 9.1, 6.7, 27.9, 50.7, 64.6, 19.7]],
+    single: [[-13.3], [-9.8]],
+    double: [[-7.1], [-6.3]],
+    exposed: [[-19.7], [-1.8]],
+    file: [[17.7, 51.2], [7.8, -17.8]],
+    pair: [[45], [48.5]],
+    threat: [[18.5], [-5.4]],
+    hits: [[0, -2, -7, 19, 33.9, 21, 0, 0.8, 6.4, 3, 24.3, 22, 0, -2, 2.6, 1.7, -1.4, 26.6, 0, 0.6, 2.7, 0.7, 1.8, -2.6], [0, 10.9, 1.4, 8.5, -6.6, -2.1, 0, 8.8, 10.1, -3.5, 8.6, 12.6, 0, 13, 11.5, 13.7, 3.1, 4.2, 0, 11.6, 7.5, 15.1, -4, -3.7]],
+    tempo: [[17.1], [2.1]],
+    held: [[0, 9.3, 3.6, 4.3, 0.9, 1.9, -63.1], [0, 2.4, 7.9, 7.8, 13.6, 14.7, 32.8]],
+    hunted: [[0, 4.5, -55.1, -53.9, -54.8, -39.5, 0], [0, 34.6, -24.5, -38, -18.3, -1.8, 0]],
+    guide: [[-1.2, 1.8, -2.5], [-2.5, 4.9, -5.6]],
     place: [[
-      "PPPPPPPP}a}g}/}M}#}8BfLHP`qsa>>BBURKH4.4CHNC:.6:9.:>Y8*?/*.W\\.PPPPPPPP",
-      "~~Q~@~t~wk~70~,~|'}3zk}C8)I}8v}C}Y}R}:YXdq}(i}CeyQLceug_U<SZ_gboD>5C]`jM+~6?/=EA?-",
-      "%&~`~g$~Y-R#>2OUiY*4ddpp}=oTWW^wovRW`UXtsSUUV\\d_XhWP[djT`aoP>OI9AE~^J",
-      "uv}#}@{c}+cV_}3}X}U}8ypP\\`stm}@M11;^J[I(0$18?D3#~j'0*0B5~y&3;DCL:~j?ALV\\S'8",
-      "2Mg:zf>Y5.GF*h_g:@AXN}'hZBF=A@LAMT=RONTMQK[IVPYbQ8XeeevXWcH^fW719",
-      "~mp{8~j9`v|ofKCf;-V}(H0~pQ\\~r?2.~N~x16~x'Y##/#H(/KF(8Ma2JWL~x$?U[~^c_~hI-cH",
+      "PPPPPPPP}a}b}$}L}(}&5`MDSao}#bC@CDWTPI6/1DINE:,787,7=\\8,?0-0Z`0PPPPPPPP",
+      "~~L~0~g~qg~%#~%$.}'}&f}4+/J}2y}A}W}Y}1S_ev}%i}8i}#UHdgtjg\\=WZeicoG@>G`dlO4~(B8?LEC)",
+      "&~x~\\~b~m~J~|I':5IMbO->ecnr}:kTWX^|qtTWbY[ruSVZU`fbYj]TbemWdjqQ2PL;AG~^M",
+      "qpt}1p]yZRW}-}O}N}6pnRaWz{t}6K;4@^RaO/2*/9@=<%~s)/%*>4~z+6<BAJ?~kBEPY^V*>",
+      "3Kc5seBd7'@C/^_j=E<OFreWBF>:<F>QWBMLMSQPN]OVQY_XEZfijz\\WaQgi\\:.8",
+      "~hr{*~6._w|oaF&O6)W}#D2~f;M~rB:.~L~x1<~u'\\/)23T*+VK9CSc3GXO~|#@Y_~Yec~dI/jL",
     ], [
-      "PPPPPPPP}X}e}k}J}c}[}j}Mrna\\NG]cIE7-)0:::B'*''4-48,2*/,&?==5523-PPPPPPPP",
-      "=_X_LgB~cKdOk[KRCXegiZ[LKJjnnxbjQBYjjpl_U7[WhcV<C.UYINBS1(~v;>N9~z~_",
-      "e__\\fSZQQec`X]RCVN\\TSKMGJ\\UX_ZYNMTeUQWW4ESSX\\RNLJ;@IHC?;>F3N4FG;",
-      "OSTMNVJYb`]IHOPV]ZcVUQI]`_k\\aYX]Q^aYWOWVUMTUQEIK@6H>748:FDKG?<N1",
-      "V]hu`]YZ]}'}$}0}6u_WU`zzzbfiTo}&}7syvf:`erpdvN7,[@GL9@-~q~z#~t~m~`#~d~o~H~h~f~v~|8",
-      "$_d}J}k}(l4RfmjvjtoUTRfxnkiA_\\hkqlZ@Q\\aedWF7KP\\WQMC2FHRWQL@52<@/B92",
+      "PPPPPPPP}H}c}o}R}b}[}i}Ajj_]MFV\\IE80/2<;;A)+(+4057/3/4-(@=@3483/PPPPPPPP",
+      "E]Z_QgL~iDaVb`PZDW`if]XPNHdlqybbLC]jkol]L6[WhdV9:)QWHKDQ2)~q?8I5~z~a",
+      "efacc]ZRTad\\aXTFWQYZSPNHOYWT\\TZLJT_VOZU6FQTW]OLKG9@IF>?7<?2M9FJ7",
+      "VZ_T[ZS`ed^KJPUW^XeSROH\\^_fWUPQZS[`ZWORSQPWVREFH84F>9789GDJF?>P2",
+      "_hn}*fa_]_}*},}2}4wfYX^}$}'}(dacVo}(}<y{v]3Yk}$schE30ZEDK>5#~x~y~w~u~a~X#~[~h~B~a~g~i~i&",
+      "~{fr}-e}3t/g}$}*}=}E}?}9}&x}$}&}6}B}=}4}.f}(},}7}7}7}/yav}#},}+})wfZkqwupjaSdfquohZYQX^I\\SH",
     ]].map((end) => [[], ...end.map(unpack)]),
   };
   const STEP = [-16, 16], KN = [-33, -31, -18, -14, 14, 18, 31, 33];
@@ -269,7 +270,7 @@
     return n;
   }
 
-  const { mobile, passed, single, double, exposed, file, pair, threat, tempo, held, hunted, guide } = WEIGHTS;
+  const { mobile, passed, single, double, exposed, file, pair, threat, hits, tempo, held, hunted, guide } = WEIGHTS;
   const APART = new Uint8Array(1 << 14);
   for (const s of SQUARES) for (const k of SQUARES) APART[k << 7 | s] = Math.max(Math.abs((s >> 4) - (k >> 4)), Math.abs((s & 7) - (k & 7)));
 
@@ -339,8 +340,9 @@
         const d = ways[j];
         for (let x = s + d; !(x & 0x88); x += d) {
           if (APART[king | x] < 3) close++;
-          const q = board[x];
-          if (!(guard[far + x] & 1) && (!q || q >> 3 !== w)) free++;
+          const q = board[x], safe = !(guard[far + x] & 1);
+          if (q && q >> 3 === o && (q & 7) !== K && (VAL[q & 7] > VAL[t] || safe)) add(w, hits, (t - 2) * 6 + (q & 7), 1);
+          if (safe && (!q || q >> 3 !== w)) free++;
           if (q || t === N) break;
         }
       }
