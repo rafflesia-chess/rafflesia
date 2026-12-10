@@ -616,7 +616,7 @@
   }
 
   globalThis.rafflesia = {
-    version: "0.5.1", think, clear, table, tableBytes: TT_SIZE * 12, weights: WEIGHTS, phases: PHASE,
+    version: "0.5.2", think, clear, table, tableBytes: TT_SIZE * 12, weights: WEIGHTS, phases: PHASE,
     evaluate: (fen) => { setFen(fen); return judge(true); },
     perft: (fen, depth) => { setFen(fen); return perft(depth); },
     moves: (fen) => { setFen(fen); return [...all()].filter((m) => make(m) && (unmake(), true)).map(written); },

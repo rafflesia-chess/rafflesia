@@ -1,6 +1,6 @@
 {
   "name": "rafflesia",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A small chess engine in one JavaScript file, for the browser, Node and chess programs",
   "keywords": [
     "chess",
