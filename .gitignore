@@ -3,3 +3,4 @@ node_modules/
 *.pgn
 old.js
 positions.txt
+rafflesia-net.js

@@ -1,3 +1,10 @@
+# 0.6.0
+
+- A second file, `rafflesia-net.js`, is the engine with a neural network in place of the evaluation. It is built from `rafflesia.js` and the weights in `net.js` with `npm run net -- build`, and is 161 KB. The network has 128 neurons for each side and learned Stockfish's evaluations from 258.6 million quiet positions of the Lichess evaluation database. Against 0.5.2 at 0.4 seconds a move it is 228 Elo stronger (193 to 266). Against Avalanche 1.2.0 it points to about 3165 on the CCRL blitz list, where 0.4.0 was at about 2850.
+- `rafflesia.js` plays as 0.5.2. It grows by 1.4 KB, the code of the network, which it uses only when the weights are loaded first.
+- `tools/net.js` prepares the Lichess file and trains the network (`npm run net`).
+- `tools/tune.js` no longer counts a position before an en passant capture as quiet.
+
 # 0.5.2
 
 - The evaluation counts attacks by knights, bishops, rooks and queens on more valuable pieces or pieces no pawn guards, and all its numbers were fitted again. Against 0.5.1 at 40 ms a move, 0.5.2 is 29 Elo stronger (11 to 47). The file grows by 0.4 KB.

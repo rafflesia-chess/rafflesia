@@ -2,7 +2,7 @@
 
 [![test](https://github.com/rafflesia-chess/rafflesia/actions/workflows/test.yml/badge.svg)](https://github.com/rafflesia-chess/rafflesia/actions/workflows/test.yml)
 
-rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 29 KB, or 11 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI. You can play against it at [rafflesia-chess.github.io](https://rafflesia-chess.github.io/).
+rafflesia is a chess engine written in JavaScript. Its main goal is to play as well as it can in as few kilobytes as possible. The whole engine is one file of 31 KB, or 11 KB compressed, without dependencies, opening book or neural network. It runs in a browser, in Node and in any chess program that speaks UCI. You can play against it at [rafflesia-chess.github.io](https://rafflesia-chess.github.io/). A second file, `rafflesia-net.js`, is the same engine with a neural network in place of the evaluation: much stronger, and 161 KB large.
 
 ## Use on a web page
 
@@ -66,6 +66,18 @@ node /path/to/rafflesia/uci.js
 
 It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestogo`, `depth` and `infinite`. With a clock, a move takes about a 22nd of the time left and the increment, up to three times as much when the best move is not clear, and never more than a third of the time left. The rule is `timeOf()` in `clock.js`, which a page can use for its own clocks. It does not ponder. Its one option, `Threads`, runs that many searches of the same position at once, which share the table of known positions; the default is one. Against one thread, at 40 ms a move, two threads won by 93 Elo and four by 200, and two threads still won by 105 at 400 ms. The page and the R package use one thread.
 
+## Neural network
+
+`rafflesia-net.js` is built from `rafflesia.js` and the weights in `net.js`:
+
+```sh
+npm run net -- build
+```
+
+It is used as `rafflesia.js` is, for example as `node uci.js rafflesia-net.js` or as a web worker. The network has 768 inputs, one for each piece of a colour on a square, seen from the side to move and from the other side. These lead to 128 neurons for each side and one output, the evaluation. The weights of the first layer take a byte each, and all weights together 131 KB as text. It learned the evaluations of Stockfish from 258.6 million quiet positions of the [Lichess evaluation database](https://database.lichess.org/). The engine searches about 30 % fewer positions a second with it.
+
+Against version 0.5.2, at 0.4 seconds a move, it won 289 games, drew 52 and lost 59, a difference of 228 Elo (193 to 266). Against Avalanche 1.2.0 (CCRL blitz 3016), with 60 seconds for the game and 0.5 more for each move, it won 133 games, drew 71 and lost 36, a difference of 149 Elo (111 to 190), where version 0.4.0 lost by 167. This points to about 3165 on that list, measured as below, from one engine only.
+
 ## Strength
 
 Version 0.4.0 played 192 games against each of two levels of Stockfish 18 (the single-threaded lite build of the npm package `stockfish`), from 96 balanced openings with both colours, at one second a move on a MacBook Pro with an M4 Pro:
@@ -86,7 +98,7 @@ It also played 240 games against each of four engines of the [CCRL blitz list](h
 | Tcheran 6.0 (2962) | 54 | 78 | 108 | 38.8 % | −80 (−115 to −46) |
 | Lynx 1.6.0 (2925) | 56 | 79 | 105 | 39.8 % | −72 (−107 to −39) |
 
-These point to about 2850 on that list, if the Mac is about twice as fast as the computer of CCRL, which plays with 2 minutes and 1 second a move. It is no official rating.
+These point to about 2850 on that list. CCRL plays with 2 minutes and 1 second a move, and sets the time of other computers by the benchmark of Stockfish 10, by which the Mac is about twice as fast as CCRL's computer. It is no official rating.
 
 Against version 0.3.0 itself, at 0.4 seconds a move, version 0.4.0 won 369 games, drew 502 and lost 129, a difference of 85 Elo (70 to 100). Games between two versions of one engine exaggerate the difference.
 
@@ -107,7 +119,7 @@ npm install
 npm test
 ```
 
-The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, time, broken input, the UCI protocol and both tunings.
+The tests compare the move generator with the [known numbers of positions](https://www.chessprogramming.org/Perft_Results), and check mates, draws, time, broken input, the UCI protocol, both tunings and the neural network against a slow reference.
 
 Every change to the search or the evaluation is played against the version before it. Copy the old `rafflesia.js` to `old.js`, change the engine, and run
 
@@ -132,10 +144,19 @@ npm run spsa -- numbers.json --games 40000 --ms 100 --jobs 8
 
 The method is called [SPSA](https://www.chessprogramming.org/SPSA). The file keeps the numbers reached, so a run that was stopped goes on with the same command.
 
+The neural network is trained in two steps. The first reads the Lichess file of evaluations, 23 GB, and writes its quiet positions with Stockfish's scores to a file of 32 bytes a position, 8.3 GB. The second trains the network on them, with 128 neurons unless `--hidden` gives another number, and writes its weights to `net.js` after every pass that lowers the error on the positions it holds back, one in a hundred:
+
+```sh
+npm run net -- prepare lichess_db_eval.jsonl.zst positions.bin --jobs 13
+npm run net -- train positions.bin --passes 10 --jobs 13
+```
+
+On 13 cores of an M4 Pro, the first step takes about 10 minutes and a pass of the second about 10 minutes with 128 neurons.
+
 The page to play against the engine is in its own repository, [rafflesia-chess.github.io](https://github.com/rafflesia-chess/rafflesia-chess.github.io), and is built with the latest release.
 
 ## Credits
 
-The tables of the evaluation started from [PeSTO](https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function) by Ronald Friederich. The random numbers behind the keys of positions come from [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by Tommy Ettinger. The engine was written with the help of Claude Opus 5.5. The name is that of the largest flower in the world.
+The tables of the evaluation started from [PeSTO](https://www.chessprogramming.org/PeSTO%27s_Evaluation_Function) by Ronald Friederich. The neural network learned from the [Lichess evaluation database](https://database.lichess.org/), positions evaluated by Stockfish for Lichess and released under CC0. The random numbers behind the keys of positions come from [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by Tommy Ettinger. The engine was written with the help of Claude Opus 5.5. The name is that of the largest flower in the world.
 
 MIT licence, see [LICENSE](LICENSE).

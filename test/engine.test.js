@@ -1,20 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runInNewContext } from "node:vm";
 import { Chess } from "chess.js";
 import { version, think, evaluate, perft, moves, clear } from "../index.js";
 import { START } from "../tools/kit.js";
-import { read } from "./help.js";
-
-/** https://www.chessprogramming.org/Perft_Results */
-const COUNTS = [
-  [START, 4, 197281],
-  ["r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97862],
-  ["8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 5, 674624],
-  ["r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", 4, 422333],
-  ["rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 3, 62379],
-  ["r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 3, 89890],
-];
+import { COUNTS, boxOf, mirrored, read } from "./help.js";
 
 test("the move generator finds the known number of positions", () => {
   for (const [fen, depth, count] of COUNTS) assert.equal(perft(fen, depth), count, fen);
@@ -79,8 +68,7 @@ test("a king with a lone knight or bishop only draws, one with a pawn may win", 
 });
 
 test("both halves of the keys of a position carry information", () => {
-  const box = {}, rows = [];
-  runInNewContext(read("rafflesia.js").replace("globalThis.rafflesia = {", "globalThis.keys = ZP; $&"), box);
+  const box = boxOf(read("rafflesia.js").replace("globalThis.rafflesia = {", "globalThis.keys = ZP; $&")), rows = [];
   box.keys[0].forEach((low, i) => {
     let key = BigInt.asUintN(32, BigInt(low)) << 32n | BigInt.asUintN(32, BigInt(box.keys[1][i]));
     for (const row of rows) if ((key ^ row) < key) key ^= row;
@@ -130,10 +118,6 @@ test("the time is kept, and one move is found however short it is", () => {
 });
 
 test("the evaluation is the same for a mirrored position", () => {
-  const mirrored = (fen) => {
-    const [pos, side, castle, ep] = fen.split(" "), swap = (s) => s.replace(/[a-z]/gi, (c) => (c < "a" ? c.toLowerCase() : c.toUpperCase()));
-    return [swap(pos.split("/").reverse().join("/")), side === "w" ? "b" : "w", swap(castle), ep].join(" ");
-  };
   for (const [fen] of COUNTS) assert.equal(evaluate(fen), evaluate(mirrored(fen)), fen);
 });
 
