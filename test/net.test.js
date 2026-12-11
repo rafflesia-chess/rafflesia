@@ -6,8 +6,8 @@ import { zstdCompressSync } from "node:zlib";
 import { Chess } from "chess.js";
 import { evaluate } from "../index.js";
 import { START } from "../tools/kit.js";
-import { joined, partsOf, written } from "../tools/net.js";
-import { COUNTS, boxOf, mirrored, run, withFile } from "./help.js";
+import { partsOf, withNet, written } from "../tools/net.js";
+import { COUNTS, boxOf, mirrored, read, run, withFile } from "./help.js";
 
 const engineOf = (source) => boxOf(source).rafflesia;
 
@@ -27,8 +27,8 @@ function scoreOf({ hidden, top, first, last }, fen) {
 }
 
 test("the net gives the score its numbers stand for, the same for a mirrored position, and its sums follow the moves", () => {
-  const text = written(Float32Array.from({ length: partsOf(8).size }, () => Math.random() - .5), 8, .005), source = joined(text), net = engineOf(source);
-  const numbers = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  const text = written(Float32Array.from({ length: partsOf(8).size }, () => Math.random() - .5), 8, .005), source = withNet(text), net = engineOf(source);
+  const numbers = JSON.parse(text);
   const found = (fen, moves) => { const { cp, nodes, line } = engineOf(source).think(fen, { moves, depth: 4 }); return { cp, nodes, line: [...line] }; };
   for (const [fen] of COUNTS) {
     assert.equal(net.evaluate(fen), scoreOf(numbers, fen), fen);
@@ -67,17 +67,19 @@ test("the quiet positions of the Lichess file are kept, with the score of the de
   });
 });
 
-test("a net is trained and joined with the engine", () => {
+test("a net is trained and written into a copy of the engine", () => {
   withFile("positions.bin", (file) => {
     writeFileSync(`${file}.zst`, zstdCompressSync(lichess(40)));
-    const net = join(dirname(file), "net.js");
+    const net = join(dirname(file), "new.js");
     assert.equal(run("tools/net.js", "prepare", `${file}.zst`, file, "--jobs", "2").status, 0);
     const { status, stdout } = run("tools/net.js", "train", file, "--hidden", "4", "--passes", "2", "--jobs", "2", "--out", net);
     assert.equal(status, 0);
     const errors = [...stdout.matchAll(/pass \d: error ([\d.]+)/g)].map(([, e]) => +e);
     assert.match(stdout, /^120 positions, 1 held back, 3085 numbers/);
     assert.ok(errors.length === 2 && errors[1] < errors[0], stdout);
-    assert.equal(readFileSync(join(dirname(file), "rafflesia-net.js"), "utf8"), joined(readFileSync(net, "utf8")));
-    assert.ok(engineOf(joined(readFileSync(net, "utf8"))).think(START, { depth: 3 }).line[0]);
+    const source = readFileSync(net, "utf8"), without = (text) => text.replace(/\n  const NET = .*;\n/, "");
+    assert.equal(without(source), without(read("rafflesia.js")));
+    assert.notEqual(source, read("rafflesia.js"));
+    assert.ok(engineOf(source).think(START, { depth: 3 }).line[0]);
   });
 });

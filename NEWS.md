@@ -1,3 +1,9 @@
+# 0.7.0
+
+- `rafflesia.js` is the engine with the neural network, and the only engine. It searches and plays exactly as `rafflesia-net.js` of 0.6.0, and is 158 KB, or 95 KB compressed. The engine without the network, its evaluation by hand and `tools/tune.js` are gone, and so is the file `rafflesia-net.js`.
+- `evaluate()` gives the evaluation of the network. `weights` and `phases` are no longer part of `globalThis.rafflesia`.
+- `tools/net.js train` writes `new.js`, a copy of `rafflesia.js` with the new network, which keeps the units of the engine's evaluation. `build` is gone.
+
 # 0.6.0
 
 - A second file, `rafflesia-net.js`, is the engine with a neural network in place of the evaluation. It is built from `rafflesia.js` and the weights in `net.js` with `npm run net -- build`, and is 161 KB. The network has 128 neurons for each side and learned Stockfish's evaluations from 258.6 million quiet positions of the Lichess evaluation database. Against 0.5.2 at 0.4 seconds a move it is 228 Elo stronger (193 to 266). Against Avalanche 1.2.0 it points to about 3165 on the CCRL blitz list, where 0.4.0 was at about 2850.

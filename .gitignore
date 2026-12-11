@@ -1,6 +1,6 @@
 node_modules/
 .DS_Store
 *.pgn
+new.js
 old.js
 positions.txt
-rafflesia-net.js

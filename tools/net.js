@@ -1,14 +1,12 @@
-/** A neural network in place of the evaluation, trained on positions that Stockfish evaluated for Lichess
+/** The neural network of the evaluation, trained on positions that Stockfish evaluated for Lichess
  *  (https://database.lichess.org/, CC0):
  *  node tools/net.js prepare lichess_db_eval.jsonl.zst positions.bin --jobs 13
  *  node tools/net.js train positions.bin --hidden 128 --passes 10 --jobs 13
- *  node tools/net.js build
- *  The training writes net.js after every pass that lowers the error of the rounded net on the positions held back,
- *  and build joins it with rafflesia.js into rafflesia-net.js.
+ *  The training writes new.js, rafflesia.js with the new net, after every pass that lowers the error of the rounded net
+ *  on the positions held back. The new net keeps the units of the engine's evaluation, which the search is tuned for.
  *  A position takes 32 bytes: the squares with a piece, a bit each; the pieces in the order of their squares, four bits each;
- *  Stockfish's score and that of the evaluation without the net, both from White's side; and the side to move. */
+ *  Stockfish's score and that of the engine, both from White's side; and the side to move. */
 import { closeSync, createReadStream, openSync, readFileSync, readSync, statSync, writeFileSync, writeSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createZstdDecompress } from "node:zlib";
@@ -131,21 +129,15 @@ async function through(jobs, plan) {
 /** The first layer and its biases rounded to whole numbers of 1/TOP, as the engine keeps them. */
 const rounded = (numbers, last) => numbers.map((v, i) => (i < last ? Math.round(v * TOP) / TOP : v));
 
-/** The net as net.js gives it to the engine, its last layer in the units of the engine's evaluation. */
+/** The net as the engine keeps it, its last layer in the units of the engine's evaluation. */
 export function written(numbers, hidden, scale) {
   const { last, size } = partsOf(hidden), first = Int8Array.from(numbers.subarray(0, last), (v) => Math.round(v * TOP));
   const end = Array.from(numbers.subarray(last, size), (v, i) => +(v / (i < 2 * hidden ? TOP * TOP : 1) / scale).toPrecision(6));
-  return `globalThis.rafflesiaNet = ${JSON.stringify({ hidden, top: TOP, first: Buffer.from(first.buffer).toString("base64").replace(/=+$/, ""), last: end })};\n`;
+  return JSON.stringify({ hidden, top: TOP, first: Buffer.from(first.buffer).toString("base64").replace(/=+$/, ""), last: end });
 }
 
-/** The source of the engine with a net loaded first, after the line of the licence. */
-export function joined(net) {
-  const engine = readFileSync(new URL("rafflesia.js", ROOT), "utf8"), cut = engine.indexOf("\n") + 1;
-  return engine.slice(0, cut) + net + engine.slice(cut);
-}
-
-/** Writes rafflesia-net.js beside the file of a net. */
-const build = (net) => writeFileSync(join(dirname(net), "rafflesia-net.js"), joined(readFileSync(net, "utf8")));
+/** The source of the engine with another net. */
+export const withNet = (net, engine = readFileSync(new URL("rafflesia.js", ROOT), "utf8")) => engine.replace(/(\n  const NET = ).*;\n/, (_, start) => `${start}${net};\n`);
 
 function load(file) {
   const bytes = statSync(file).size, data = new SharedArrayBuffer(bytes), view = new Uint8Array(data), from = openSync(file, "r");
@@ -166,7 +158,7 @@ async function train(file, { hidden, passes, jobs, out }) {
   w.forEach((_, i) => { w[i] = i < biases ? (Math.random() - .5) / 10 : i < last ? .5 : (Math.random() - .5) / 10; });
   const grads = new SharedArrayBuffer(jobs * size * 4), g = new Float32Array(grads), moment = new Float32Array(size), spread = new Float32Array(size);
   const steps = passes * Math.ceil(learned / BATCH), common = { data, list, hidden };
-  console.log(`${total} positions, ${held} held back, ${size} numbers; on the positions held back, the evaluation without the net has an error of ${before}`);
+  console.log(`${total} positions, ${held} held back, ${size} numbers; on the positions held back, the engine's evaluation has an error of ${before}`);
   const slices = (from, to, n, extra) => Array.from({ length: Math.ceil((to - from) / n) }, (_, k) => ({ ...common, ...extra, from: from + k * n, to: Math.min(to, from + (k + 1) * n), slot: k }));
   await through(jobs, (function* plan() {
     for (let pass = 1, step = 0, best = Infinity; pass <= passes; pass++) {
@@ -189,7 +181,7 @@ async function train(file, { hidden, passes, jobs, out }) {
       new Float32Array(shown).set(rounded(w, last));
       const kept = yield slices(learned, total, CHECKED, { numbers: shown });
       const better = kept < best;
-      if (better) { best = kept; writeFileSync(out, written(new Float32Array(shown), hidden, scale)); build(out); }
+      if (better) { best = kept; writeFileSync(out, withNet(written(new Float32Array(shown), hidden, scale))); }
       console.log(`pass ${pass}: error ${mean(error, learned)}, held back ${mean(exact, held)}, rounded ${mean(kept, held)}, ${((Date.now() - begun) / 60000).toFixed(1)} minutes${better ? "" : ", not kept"}`);
     }
   })());
@@ -200,18 +192,17 @@ async function main() {
     allowPositionals: true,
     options: {
       jobs: { type: "string", default: "4" }, hidden: { type: "string", default: "128" }, passes: { type: "string", default: "10" },
-      out: { type: "string", default: fileURLToPath(new URL("net.js", ROOT)) },
+      out: { type: "string", default: fileURLToPath(new URL("new.js", ROOT)) },
     },
   });
-  const needs = { prepare: 2, train: 1, build: 0 }[order];
+  const needs = { prepare: 2, train: 1 }[order];
   if (needs === undefined || files.length !== needs) {
-    throw new Error("What to do and its files are needed: node tools/net.js prepare lichess_db_eval.jsonl.zst positions.bin, then train positions.bin, or build");
+    throw new Error("What to do and its files are needed: node tools/net.js prepare lichess_db_eval.jsonl.zst positions.bin, then train positions.bin");
   }
   checkNumbers(values, ["jobs", "hidden", "passes"]);
   const numbers = Object.fromEntries(["jobs", "hidden", "passes"].map((name) => [name, +values[name]]));
   if (order === "prepare") await prepare(...files, numbers);
-  else if (order === "train") await train(...files, { ...numbers, out: values.out });
-  else build(values.out);
+  else await train(...files, { ...numbers, out: values.out });
 }
 
 await begin(import.meta.filename, (order) => (order.text === undefined ? slopesOf(order) : positionsOf(order.text)), main);
