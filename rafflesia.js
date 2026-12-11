@@ -83,9 +83,11 @@
   const PLIES = 1 << 14, KEPT = 14, past = new Int32Array(PLIES * KEPT);
   let top = 0, clock = 0;
 
-  /** The neural network of rafflesia-net.js, when it is loaded first: for each side, the sums of its hidden neurons from the pieces, one block a ply. */
-  const NET = globalThis.rafflesiaNet, HIDDEN = NET?.hidden | 0, WIDE = 2 * HIDDEN, CAP = NET?.top;
-  const FIRST = HIDDEN && Int8Array.from(atob(NET.first), (ch) => ch.charCodeAt(0)), LAST = HIDDEN && Float64Array.from(NET.last);
+  /** The neural network of rafflesia-net.js, when it is loaded first: for each side, the sums of its hidden neurons from the pieces, one block a ply.
+   *  Its first layer is read from base64 without atob, which not every JavaScript engine has. */
+  const NET = globalThis.rafflesiaNet, HIDDEN = NET?.hidden | 0, WIDE = 2 * HIDDEN, CAP = NET?.top, B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const FIRST = new Int8Array(HIDDEN && NET.first.length * 3 >> 2), LAST = HIDDEN && Float64Array.from(NET.last);
+  for (let i = 0, j = 0, v = 0; i < (HIDDEN && NET.first.length); i++) { v = v << 6 | B64.indexOf(NET.first[i]); if (i & 3) FIRST[j++] = v >> 6 - 2 * (i & 3); }
   const layer = new Int16Array(WIDE * PLIES);
   const at64 = (s) => s + (s & 7) >> 1;
 

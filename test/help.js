@@ -10,7 +10,7 @@ export const pathOf = (file) => fileURLToPath(new URL(`../${file}`, import.meta.
 export const read = (file) => readFileSync(pathOf(file), "utf8");
 
 /** What the source of an engine puts on globalThis, run in a context of its own, so nothing is kept from another engine. */
-export const boxOf = (source) => { const box = { atob }; runInNewContext(source, box); return box; };
+export const boxOf = (source) => { const box = {}; runInNewContext(source, box); return box; };
 
 /** Runs a script of the repository to its end. */
 export const run = (file, ...words) => spawnSync(process.execPath, [pathOf(file), ...words], { encoding: "utf8", timeout: 30000 });

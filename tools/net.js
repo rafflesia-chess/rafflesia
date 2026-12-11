@@ -135,7 +135,7 @@ const rounded = (numbers, last) => numbers.map((v, i) => (i < last ? Math.round(
 export function written(numbers, hidden, scale) {
   const { last, size } = partsOf(hidden), first = Int8Array.from(numbers.subarray(0, last), (v) => Math.round(v * TOP));
   const end = Array.from(numbers.subarray(last, size), (v, i) => +(v / (i < 2 * hidden ? TOP * TOP : 1) / scale).toPrecision(6));
-  return `globalThis.rafflesiaNet = ${JSON.stringify({ hidden, top: TOP, first: Buffer.from(first.buffer).toString("base64"), last: end })};\n`;
+  return `globalThis.rafflesiaNet = ${JSON.stringify({ hidden, top: TOP, first: Buffer.from(first.buffer).toString("base64").replace(/=+$/, ""), last: end })};\n`;
 }
 
 /** The source of the engine with a net loaded first, after the line of the licence. */
