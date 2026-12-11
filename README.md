@@ -68,13 +68,13 @@ It understands `go` with `movetime`, `wtime`, `btime`, `winc`, `binc`, `movestog
 
 ## Neural network
 
-`rafflesia-net.js` is built from `rafflesia.js` and the weights in `net.js`:
+`rafflesia-net.js` comes with every release ([latest](https://github.com/rafflesia-chess/rafflesia/releases/latest/download/rafflesia-net.js)), and is built from `rafflesia.js` and the weights in `net.js` with
 
 ```sh
 npm run net -- build
 ```
 
-It is used as `rafflesia.js` is, for example as `node uci.js rafflesia-net.js` or as a web worker. The network has 768 inputs, one for each piece of a colour on a square, seen from the side to move and from the other side. These lead to 128 neurons for each side and one output, the evaluation. The weights of the first layer take a byte each, and all weights together 131 KB as text. It learned the evaluations of Stockfish from 258.6 million quiet positions of the [Lichess evaluation database](https://database.lichess.org/). The engine searches about 30 % fewer positions a second with it.
+It is used as `rafflesia.js` is: as a web worker, in Node with `import "./rafflesia-net.js"`, which puts the same functions on `globalThis.rafflesia`, or in a chess program with the command `node /path/to/rafflesia/uci.js /path/to/rafflesia-net.js`. The network has 768 inputs, one for each piece of a colour on a square, seen from the side to move and from the other side. These lead to 128 neurons for each side and one output, the evaluation. The weights of the first layer take a byte each, and all weights together 131 KB as text. It learned the evaluations of Stockfish from 258.6 million quiet positions of the [Lichess evaluation database](https://database.lichess.org/). The engine searches about 30 % fewer positions a second with it.
 
 Against version 0.5.2, at 0.4 seconds a move, it won 289 games, drew 52 and lost 59, a difference of 228 Elo (193 to 266). Against Avalanche 1.2.0 (CCRL blitz 3016), with 60 seconds for the game and 0.5 more for each move, it won 133 games, drew 71 and lost 36, a difference of 149 Elo (111 to 190), where version 0.4.0 lost by 167. This points to about 3165 on that list, measured as below, from one engine only.
 
