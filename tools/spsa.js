@@ -6,8 +6,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { isMainThread, parentPort } from "node:worker_threads";
-import { START, SURE, WON, anyOf, checkNumbers, crew, isStarted, openings } from "./kit.js";
+import { START, SURE, WON, anyOf, begin, checkNumbers, crew, openings } from "./kit.js";
 import { pairOf } from "./match.js";
 
 /** Where the numbers are in rafflesia.js, each a #, and how far each is changed at the end of the tuning. */
@@ -108,9 +107,7 @@ async function main() {
   for (const { text, steps } of PLACES) console.log(`${text}: ${steps.map(() => `${short(state.first[at])} to ${short(state.now[at++])}`).join(", ")}`);
 }
 
-if (!isMainThread) {
-  parentPort.on("message", async ({ sources, opening, ms }) => {
-    const [a, b] = await pairOf(sources.map((source) => engineOf(source, ms)), opening, { ms });
-    parentPort.postMessage(a + b);
-  });
-} else if (isStarted(import.meta.filename)) await main();
+await begin(import.meta.filename, async ({ sources, opening, ms }) => {
+  const [a, b] = await pairOf(sources.map((source) => engineOf(source, ms)), opening, { ms });
+  return a + b;
+}, main);

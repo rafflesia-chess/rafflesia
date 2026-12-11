@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { Chess } from "chess.js";
 import { weights } from "../index.js";
-import { others, renewed, scaleOf, shareOf } from "../tools/tune.js";
-import { read, run, withFile } from "./help.js";
+import { chance, isQuiet, scaleOf } from "../tools/kit.js";
+import { others, renewed, shareOf } from "../tools/tune.js";
+import { boxOf, read, run, withFile } from "./help.js";
 
 test("the shares of the weights add up to the evaluation", () => {
   const rest = others().map(([end, i]) => end[i]);
@@ -21,15 +22,23 @@ test("the weights are written so that the engine reads them back", () => {
   const source = read("rafflesia.js"), knights = weights.place[0][2], was = [...knights];
   assert.equal(renewed(source), source);
   knights.forEach((_, i) => { knights[i] = (i - 32) * 15; });
-  const box = {};
-  runInNewContext(renewed(source), box);
-  assert.deepEqual([...box.rafflesia.weights.place[0][2]], knights);
+  assert.deepEqual([...boxOf(renewed(source)).rafflesia.weights.place[0][2]], knights);
   was.forEach((v, i) => { knights[i] = v; });
 });
 
 test("the scale of scores is found", () => {
   const scores = Array.from({ length: 200 }, (_, i) => i * 10 - 1000);
-  assert.ok(Math.abs(scaleOf(scores, scores.map((s) => 1 / (1 + Math.exp(-s * .005)))) - .005) < 1e-5);
+  assert.ok(Math.abs(scaleOf(scores, scores.map((s) => chance(s, .005))) - .005) < 1e-5);
+});
+
+test("a move is quiet unless it captures, en passant too, or promotes, or the side to move is in check", () => {
+  const quiet = (fen, move) => isQuiet(new Chess(fen), move);
+  assert.ok(quiet("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5e6"));
+  assert.ok(!quiet("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"));
+  assert.ok(!quiet("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1", "e4d5"));
+  assert.ok(!quiet("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q"));
+  assert.ok(!quiet("4k3/8/8/8/8/8/8/R3K2r w - - 0 1", "e1d2"));
+  assert.ok(quiet("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1h1"));
 });
 
 test("games are played in workers, and their positions written with the results", () => {

@@ -83,6 +83,12 @@
   const PLIES = 1 << 14, KEPT = 14, past = new Int32Array(PLIES * KEPT);
   let top = 0, clock = 0;
 
+  /** The neural network of rafflesia-net.js, when it is loaded first: for each side, the sums of its hidden neurons from the pieces, one block a ply. */
+  const NET = globalThis.rafflesiaNet, HIDDEN = NET?.hidden | 0, WIDE = 2 * HIDDEN, CAP = NET?.top;
+  const FIRST = HIDDEN && Int8Array.from(atob(NET.first), (ch) => ch.charCodeAt(0)), LAST = HIDDEN && Float64Array.from(NET.last);
+  const layer = new Int16Array(WIDE * PLIES);
+  const at64 = (s) => s + (s & 7) >> 1;
+
   const sqName = (s) => "abcdefgh"[s & 7] + (8 - (s >> 4));
   const parseSq = (n) => (8 - +n[1]) * 16 + (n.charCodeAt(0) - 97);
 
@@ -91,6 +97,9 @@
     if (s < 64) men0 ^= bit; else men1 ^= bit;
     h0 ^= ZP[0][i]; h1 ^= ZP[1][i]; mg += by * PSQ[0][i]; eg += by * PSQ[1][i]; phase += by * PHASE[p & 7];
     if ((p & 7) === P) { p0 ^= ZP[0][i]; p1 ^= ZP[1][i]; }
+    if (!HIDDEN) return;
+    const q = at64(s), t = (p & 7) - 1, w = p >> 3, a = ((w * 6 + t) * 64 + q) * HIDDEN, b = (((w ^ 1) * 6 + t) * 64 + (q ^ 56)) * HIDDEN;
+    for (let j = top * WIDE, k = 0; k < HIDDEN; j++, k++) { layer[j] += by * FIRST[a + k]; layer[j + HIDDEN] += by * FIRST[b + k]; }
   }
   function rights() {
     h0 ^= ZC[0][castle]; h1 ^= ZC[1][castle];
@@ -114,6 +123,7 @@
   function setFen(fen) {
     if (!valid(fen)) throw new Error(`Not a chess position: ${fen}`);
     board.fill(0); used = top = men0 = men1 = p0 = p1 = h0 = h1 = mg = eg = phase = 0;
+    for (let j = 0; j < WIDE; j++) layer[j] = FIRST[768 * HIDDEN + j % HIDDEN];
     const [pos, stm, cas = "-", eps = "-", half = 0] = fen.trim().split(/\s+/);
     let row = 0, col = 0;
     for (const ch of pos) {
@@ -216,6 +226,7 @@
 
   function save(cap, m) {
     const i = top++ * KEPT;
+    if (HIDDEN) layer.copyWithin(top * WIDE, (top - 1) * WIDE, top * WIDE);
     past[i] = cap; past[i + 1] = castle; past[i + 2] = ep; past[i + 3] = h0; past[i + 4] = h1; past[i + 5] = m;
     past[i + 6] = mg; past[i + 7] = eg; past[i + 8] = phase; past[i + 9] = clock; past[i + 10] = men0; past[i + 11] = men1; past[i + 12] = p0; past[i + 13] = p1;
   }
@@ -310,8 +321,21 @@
     form0[i] = p0; form1[i] = p1; formMg[i] = sum[0]; formEg[i] = sum[1]; formFiles[i] = files;
   }
 
+  const bound = (score) => Math.max(-TOP, Math.min(TOP, score));
+  /** The evaluation of the neural network from the side to move. */
+  function net() {
+    const us = top * WIDE + side * HIDDEN, them = top * WIDE + (side ^ 1) * HIDDEN;
+    let y = LAST[WIDE];
+    for (let k = 0; k < HIDDEN; k++) {
+      const u = Math.min(CAP, Math.max(0, layer[us + k])), v = Math.min(CAP, Math.max(0, layer[them + k]));
+      y += u * u * LAST[k] + v * v * LAST[HIDDEN + k];
+    }
+    return bound(y | 0);
+  }
+
   /** The evaluation from the side to move. anew: whether the pawns are looked at again, as their weights may have changed. */
   function judge(anew) {
+    if (HIDDEN) return net();
     const men = locate(), at = p0 & FORMS - 1, map = at << 7;
     if (anew || form0[at] !== p0 || form1[at] !== p1) form(at, men);
     const files = formFiles[at], bishops = [0, 0], near = [0, 0];
@@ -352,7 +376,7 @@
     add(0, threat, 0, (near[0] * near[0] - near[1] * near[1]) / 100);
     add(side, tempo, 0, 1);
     const middle = Math.min(24, phase), score = (sum[0] * middle + sum[1] * (24 - middle)) / 24 | 0;
-    return Math.max(-TOP, Math.min(TOP, side ? -score : score));
+    return bound(side ? -score : score);
   }
 
   const seen0 = new Int32Array(1 << 16), seen1 = new Int32Array(1 << 16), seenScore = new Int16Array(1 << 16);
@@ -401,7 +425,7 @@
     for (let i = top - 2, last = Math.max(0, top - clock); i >= last; i -= 2) if (past[i * KEPT + 3] === h0 && past[i * KEPT + 4] === h1) return true;
     return false;
   }
-  const tried = (m, s = mFrom(m), t = mTo(m)) => board[s] << 6 | t + (t & 7) >> 1;
+  const tried = (m, s = mFrom(m), t = mTo(m)) => board[s] << 6 | at64(t);
   const answer = () => { const m = top ? past[top * KEPT - KEPT + 5] : 0; return tried(m, mTo(m)) << 10; };
 
   /** Adds the moves of the position to the list, each with a rank. */
@@ -616,7 +640,7 @@
   }
 
   globalThis.rafflesia = {
-    version: "0.5.2", think, clear, table, tableBytes: TT_SIZE * 12, weights: WEIGHTS, phases: PHASE,
+    version: "0.6.0", think, clear, table, tableBytes: TT_SIZE * 12, weights: WEIGHTS, phases: PHASE,
     evaluate: (fen) => { setFen(fen); return judge(true); },
     perft: (fen, depth) => { setFen(fen); return perft(depth); },
     moves: (fen) => { setFen(fen); return [...all()].filter((m) => make(m) && (unmake(), true)).map(written); },

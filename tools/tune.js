@@ -4,15 +4,13 @@
  *  The weights go only part of the way to the fitted ones: going all the way did not win games. */
 import { createWriteStream, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { isMainThread, parentPort } from "node:worker_threads";
 import { Chess } from "chess.js";
-import { START, SURE, WON, anyOf, checkNumbers, crew, isStarted } from "./kit.js";
+import { PIECES, START, SURE, WON, anyOf, begin, chance, checkNumbers, crew, errorOf, isQuiet, scaleOf } from "./kit.js";
 import { pointsOf } from "./match.js";
 import { clear, evaluate, phases, think, weights } from "../index.js";
 
 const ENGINE = new URL("../rafflesia.js", import.meta.url);
 const RANDOM = 8, EVEN = 250, LONGEST = 300, BELIEF = .5, PULL = 3e-10, NUDGE = 256, WAY = .5;
-const PIECES = " pnbrqk";
 
 /** A game from a random opening: every quiet position with the score of its search, and White's points. */
 function game(depth) {
@@ -27,9 +25,8 @@ function game(depth) {
     if (moves.length === RANDOM && Math.abs(cp) > EVEN) return { kept: [] };
     sure = Math.abs(cp) > WON ? sure + 1 : 0;
     if (sure === SURE) return { kept, points: +(cp > 0) };
-    const fen = board.fen(), quiet = !board.isCheck(), move = board.move(line[0]);
-    if (quiet && !move.isCapture() && !move.isPromotion()) kept.push(`${fen};${cp}`);
-    moves.push(move.lan);
+    if (isQuiet(board, line[0])) kept.push(`${board.fen()};${cp}`);
+    moves.push(board.move(line[0]).lan);
   }
   return { kept, points: pointsOf(board) };
 }
@@ -43,19 +40,6 @@ async function play(file, { games, depth, jobs }) {
   });
   await new Promise((done) => out.end(done));
   console.log(`${count} positions`);
-}
-
-const chance = (score, scale) => 1 / (1 + Math.exp(-score * scale));
-
-/** The scale that turns scores into the points they lead to with the smallest error. */
-export function scaleOf(scores, points) {
-  const error = (scale) => scores.reduce((sum, s, i) => sum + (chance(s, scale) - points[i]) ** 2, 0);
-  let low = 0, high = .02;
-  while (high - low > 1e-6) {
-    const a = low + (high - low) / 3, b = high - (high - low) / 3;
-    if (error(a) < error(b)) high = b; else low = a;
-  }
-  return low;
 }
 
 /** The place of every weight apart from those of the squares: the list it is in and its index. */
@@ -137,8 +121,7 @@ function fit(file, { steps }) {
     for (let k = 0; k < count; k++) more += now[768 + k] * rest[i * count + k];
     return mg * middle[i] + eg * (1 - middle[i]) + more;
   };
-  const errorOf = (from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += (chance(scoreOf(i), scale) - aim[i]) ** 2; return sum / (to - from); };
-  const report = (step) => console.log(`step ${step}: error ${errorOf(0, train).toFixed(6)}, on positions not fitted ${errorOf(train, n).toFixed(6)}`);
+  const report = (step) => console.log(`step ${step}: error ${errorOf(scoreOf, aim, scale, 0, train).toFixed(6)}, on positions not fitted ${errorOf(scoreOf, aim, scale, train, n).toFixed(6)}`);
 
   console.log(`${n} positions, ${size} weights, scale ${scale.toFixed(5)}`);
   report(0);
@@ -177,5 +160,4 @@ async function main() {
   await run(file, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, +value])));
 }
 
-if (!isMainThread) parentPort.on("message", (depth) => parentPort.postMessage(game(depth)));
-else if (isStarted(import.meta.filename)) await main();
+await begin(import.meta.filename, game, main);
