@@ -1,4 +1,4 @@
-# rafflesia <img src="logo.svg" align="right" height="139" alt="rafflesia logo, a red flower with five spotted petals and a white chess knight in its cup, in front of green leaves" />
+# rafflesia <img src="logo.png" align="right" height="139" alt="rafflesia logo, a white chess knight in a forest with red rafflesia flowers" />
 
 [![test](https://github.com/rafflesia-chess/rafflesia/actions/workflows/test.yml/badge.svg)](https://github.com/rafflesia-chess/rafflesia/actions/workflows/test.yml)
 
