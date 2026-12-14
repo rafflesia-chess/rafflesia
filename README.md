@@ -140,8 +140,8 @@ Claude Opus 5.5 (Anthropic), in Claude Code 2.1
 
 ### Scope
 
-The model was used on the code, tests and documentation, for code writing, refactoring, debugging, test writing, documentation drafting and code review. Some of this work was carried out in agentic mode: the model edited files and ran code under the author's direction.
+The model was used to write, refactor, debug and review code and tests, and to draft the documentation. Some of this work was carried out in agentic mode: the model edited files and ran code under the author's direction.
 
 ### Human oversight
 
-The author made all primary architectural and design decisions. Before including any AI-generated content, the author reviewed and validated it, and modified it where necessary. The author takes full responsibility for the accuracy, licensing and compliance of all content in this repository.
+The author made all primary architectural and design decisions, reviewed and validated all AI-generated content before including it, and modified it where necessary. The author takes full responsibility for the accuracy, licensing and compliance of all content in this repository.
