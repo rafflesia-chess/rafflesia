@@ -129,3 +129,19 @@ The page to play against the engine is in its own repository, [rafflesia-chess.g
 The neural network learned from the [Lichess evaluation database](https://database.lichess.org/), positions evaluated by Stockfish for Lichess and released under CC0. The random numbers behind the keys of positions come from [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by Tommy Ettinger. The name is that of the largest flower in the world.
 
 MIT licence, see [LICENSE](LICENSE).
+
+## AI usage disclosure
+
+Generative AI was used in the development of this repository.
+
+### Model and tool
+
+Claude Opus 5.5 (Anthropic), in Claude Code 2.1
+
+### Scope
+
+The model was used on the code, tests and documentation, for code writing, refactoring, debugging, test writing, documentation drafting and code review. Some of this work was carried out in agentic mode: the model edited files and ran code under the author's direction.
+
+### Human oversight
+
+The author made all primary architectural and design decisions. Before including any AI-generated content, the author reviewed and validated it, and modified it where necessary. The author takes full responsibility for the accuracy, licensing and compliance of all content in this repository.
